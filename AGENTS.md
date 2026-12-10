@@ -47,6 +47,9 @@
 - If you add a `@ConfigItem` that toggles a feature involving a third-party server, it must:
   - Be **disabled by default** (opt-in)
   - Have a `warning` field set to: `"This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers"`
+- A plugin-wide alternative is a `warning=` line in the Plugin Hub manifest, naming what data is sent. It is shown only at install, and reviewers will not let it be widened later (plugin-hub#20883), so cover every kind of data the plugin will ever send. Anything outside it needs its own off-by-default `@ConfigItem` with the warning above.
+- Players' own typed chat and screenshots always need their own opt-in toggle, whatever the install warning says. Only ever send the local player's own messages.
+- Set one User-Agent on every request to a third-party server, including a link to this repo.
 
 ## Plugin Setup & Packaging
 
@@ -93,9 +96,11 @@ Sourced from [Jagex's Third-Party Client Guidelines](https://secure.runescape.co
 
 **If your plugin does any of the things listed below, it will be rejected.**
 
+Last checked against the wiki page on 2026-12-10 (wiki commit `1438698`). The wiki changes often: re-check it before submitting.
+
 ## Forbidden Language Features
 
-- All code must be Java 11 compatible
+- All code must be Java 11 compatible, and written in Java (no Kotlin, Scala or other JVM languages)
 - No use of reflection
 - No use of JNI or JNA
 - No direct access to native memory access via Unsafe or LWJGL
@@ -103,6 +108,23 @@ Sourced from [Jagex's Third-Party Client Guidelines](https://secure.runescape.co
 - No downloading or dynamic loading of code, including classloading
 - No runtime generation of code
 - No use of Java (de)serialization
+- No `System.getenv`
+- No `java.lang.Runtime` or `java.lang.management`
+- No `java.awt.Robot` or `java.awt.KeyboardFocusManager`
+- No `Thread.interrupt` (and no `Thread.sleep`, see Threading above)
+- No `Desktop.open`, `Desktop.browse` or `LinkBrowser.open` (`LinkBrowser.browse` is allowed)
+- No `net.runelite` package for the plugin's own code
+- No minified or obfuscated code
+
+## Sensitive & Restricted APIs
+
+Allowed, but they trigger extra manual review whenever code touching them changes:
+
+- Network IO
+- `Client.menuAction`: only one use is accepted, fetching collection log data: `client.menuAction(-1, InterfaceID.Collection.SEARCH_TOGGLE, MenuAction.CC_OP, 1, -1, "Search", null)`. It must run only when the user does it themselves (e.g. clicks a button), never automatically.
+- `Client.runScript` (scripts that send server actions throw by default)
+
+Avoid entirely; any use forces a manual review: `Client.hopToWorld`, `Filepath.Unchecked`, `ScriptEventBuilder.setCanSendPackets`.
 
 ## Boss & Combat Restrictions
 
@@ -148,6 +170,9 @@ New high-end PvM boss plugins are not accepted as a blanket policy.
 - No resizing spellbook components
 - No removing inventory pane background or making it click-through
 - No detached camera world interaction (interacting with the game world from a camera position that isn't the player's)
+- No manipulating the client window (minimising it, changing which window has focus)
+- No manipulating core RuneLite UI: other plugins' overlays or info boxes, overlay/interface anchors, or Swing components such as the root frame or sidebar (your plugin's own overlays and panel are fine)
+- No modifying other plugins' configs (including RuneLite's built-in plugins, e.g. the Discord plugin)
 
 ## Input Restrictions
 
@@ -157,11 +182,16 @@ New high-end PvM boss plugins are not accepted as a blanket policy.
 
 ## Data & Privacy Restrictions
 
-- No exposing player information over HTTP
+- No exposing significant amounts of player information, or exporting it with excessive frequency (relaxed on 2026-12-02 from a blanket "no exposing player information over HTTP")
 - No crowdsourcing data about other players (locations, gear, names, etc.)
-- No credential manager plugins that stores account credentials
+- New plugins (since 2026-10-14) must not lock significant functionality behind a paid external service
 
 ## Content Restrictions
 
 - No adult or overtly sexual content
 - No plugins that use player-provided IDs for their entire functionality (causes moderation issues)
+- No significantly altering in-game content or assets
+- No standalone content or experiences that don't meaningfully relate to or integrate with in-game activities (out of scope for the Hub)
+- No predicting trap activations in Hallowed Sepulchre (removed at Jagex's request)
+- No hiscores for PBs or other data not on the official hiscores (easily spoofed)
+- No auto-rejoin for parties, no camera yaw/pitch/position presets, no touchscreen/controller plugins, no Twitch/BTTV/FFZ/7TV emote plugins
