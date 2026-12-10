@@ -91,7 +91,7 @@ Generated-by: Claude Code
 
 ### Issue tracker
 
-Issues are tracked in GitHub Issues (Cotswolds-Clan/plugin) via the `gh` CLI, shared with the `bot` and `site` repos. See `docs/agents/issue-tracker.md`.
+Issues are tracked in GitHub Issues via the `gh` CLI, shared with the `bot` and `site` repos. This repo is **public**; `bot` and `site` are private, so planning (wayfinder maps included) and anything about bot or Site internals goes there. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
