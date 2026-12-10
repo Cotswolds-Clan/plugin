@@ -84,6 +84,20 @@ When submitting a pull request to runelite/plugin-hub, append an attribution foo
 
 Generated-by: Claude Code
 
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked in GitHub Issues (Cotswolds-Clan/plugin) via the `gh` CLI, shared with the `bot` and `site` repos. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+The clan glossary lives in the bot repo. See `docs/agents/domain.md`.
+
 ---
 
 # Plugin Rules & Restrictions
