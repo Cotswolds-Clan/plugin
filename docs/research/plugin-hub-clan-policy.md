@@ -144,7 +144,7 @@ Anything marked **(inferred)** is my reading of precedent. No source states it.
 [triglav]: https://github.com/runelite/plugin-hub/blob/master/plugins/triglav-clan
 [clancompanion]: https://github.com/runelite/plugin-hub/blob/master/plugins/clan-companion
 [valconfig]: https://github.com/Sicryption/ValianceClanPlugin/blob/9f163ce80a204c8ab2a9d648b98db10044ad395b/src/main/java/com/encryptiron/ValianceConfig.java
-[csconfig]: https://github.com/osrs-clansocket/clansocket-plugin/blob/master/src/main/java/com/clansocket/ClanSocketConfig.java
+[csconfig]: https://github.com/osrs-clansocket/clansocket-plugin/blob/main/src/main/java/com/clansocket/ClanSocketConfig.java
 [reval]: https://github.com/revalOSRS/reval-cc-plugin
 [pr7040]: https://github.com/runelite/plugin-hub/pull/7040
 [pr7637]: https://github.com/runelite/plugin-hub/pull/7637
