@@ -40,6 +40,16 @@ tasks.register('run', JavaExec) {
 
 	jvmArgs "-ea"
 	args "--developer-mode", "--debug"
+	// ./gradlew run -PsiteUrl=http://localhost:8787 sends to a local Site, such as the stub below.
+	if (project.hasProperty('siteUrl')) {
+		systemProperty 'cotswolds.site', project.property('siteUrl')
+	}
+}
+
+// A local stand-in for the Site: see src/test/java/com/cotswoldsclan/companion/stub/StubSite.java.
+tasks.register('stub', JavaExec) {
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.cotswoldsclan.companion.stub.StubSite'
 }
 
 tasks.register('shadowJar', Jar) {

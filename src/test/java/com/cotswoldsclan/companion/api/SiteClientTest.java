@@ -68,6 +68,26 @@ public class SiteClientTest
 		assertEquals(1, http.calls.size());
 	}
 
+	@Test
+	public void sendsToTheLocalSiteWhenOneIsGiven()
+	{
+		gateOpen.set(true);
+		SiteClient local = new SiteClient(http, gateOpen::get, okhttp3.HttpUrl.get("http://localhost:8787"));
+
+		local.enqueue(request, NO_CALLBACK);
+
+		assertEquals("http://localhost:8787/v1/thresholds", http.calls.get(0).request.url().toString());
+	}
+
+	@Test
+	public void onlyDeveloperModeHonoursALocalSite()
+	{
+		assertEquals(null, SiteClient.localSite(false, "http://localhost:8787"));
+		assertEquals(null, SiteClient.localSite(true, null));
+		assertEquals(null, SiteClient.localSite(true, "not a url"));
+		assertEquals(okhttp3.HttpUrl.get("http://localhost:8787/"), SiteClient.localSite(true, "http://localhost:8787"));
+	}
+
 	private static final Callback NO_CALLBACK = new Callback()
 	{
 		@Override
