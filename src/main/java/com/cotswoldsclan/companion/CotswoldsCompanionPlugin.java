@@ -1,19 +1,38 @@
 package com.cotswoldsclan.companion;
 
+import com.cotswoldsclan.companion.api.SiteLinkApi;
+import com.cotswoldsclan.companion.link.LinkAccount;
+import com.cotswoldsclan.companion.link.PluginLink;
+import com.cotswoldsclan.companion.link.Scheduler;
 import com.google.inject.Provides;
 import java.awt.image.BufferedImage;
+import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.swing.SwingUtilities;
+import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.Client;
+import net.runelite.api.Player;
+import net.runelite.api.events.GameTick;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.util.ImageUtil;
 
+@Slf4j
 @PluginDescriptor(
 	name = "Cotswolds Companion",
 	internalName = "cotswolds-companion",
@@ -22,6 +41,15 @@ import net.runelite.client.util.ImageUtil;
 )
 public class CotswoldsCompanionPlugin extends Plugin
 {
+	/** Account types by the value of {@link VarbitID#IRONMAN}, as docs/api.md names them. */
+	private static final String[] ACCOUNT_TYPES = {
+		"NORMAL", "IRONMAN", "ULTIMATE_IRONMAN", "HARDCORE_IRONMAN", "GROUP_IRONMAN",
+		"HARDCORE_GROUP_IRONMAN", "UNRANKED_GROUP_IRONMAN",
+	};
+
+	@Inject
+	private Client client;
+
 	@Inject
 	private ClientToolbar clientToolbar;
 
@@ -29,18 +57,33 @@ public class CotswoldsCompanionPlugin extends Plugin
 	private ClientThread clientThread;
 
 	@Inject
+	private ConfigManager configManager;
+
+	@Inject
 	private EventBus eventBus;
 
 	@Inject
 	private ClanGate clanGate;
 
+	@Inject
+	private SiteLinkApi linkApi;
+
 	private NavigationButton navigationButton;
 	private Consumer<Boolean> gateListener;
+	private volatile ScheduledExecutorService executor;
+	private PluginLink link;
+	/** The RuneScape profile the running link session saves to. */
+	@Nullable
+	private String linkProfile;
 
 	@Override
 	protected void startUp()
 	{
-		CotswoldsCompanionPanel panel = new CotswoldsCompanionPanel();
+		executor = Executors.newSingleThreadScheduledExecutor();
+		CotswoldsCompanionPanel panel = new CotswoldsCompanionPanel(() -> link.linkClicked());
+		link = new PluginLink(linkApi, this::schedule, Clock.systemUTC(), new SecureRandom(),
+			view -> SwingUtilities.invokeLater(() -> panel.showLink(view)));
+
 		BufferedImage icon = ImageUtil.loadImageResource(getClass(), "icon.png");
 		navigationButton = NavigationButton.builder()
 			.tooltip("Cotswolds Companion")
@@ -50,7 +93,15 @@ public class CotswoldsCompanionPlugin extends Plugin
 			.build();
 		clientToolbar.addNavigation(navigationButton);
 
-		gateListener = open -> SwingUtilities.invokeLater(() -> panel.setGateOpen(open));
+		gateListener = open ->
+		{
+			if (!open)
+			{
+				// Logged out or left the clan: stop polling. A new session starts on the next tick in the gate.
+				link.end();
+			}
+			SwingUtilities.invokeLater(() -> panel.setGateOpen(open));
+		};
 		clanGate.addListener(gateListener);
 		clanGate.start();
 		eventBus.register(clanGate);
@@ -66,8 +117,67 @@ public class CotswoldsCompanionPlugin extends Plugin
 		clanGate.stop();
 		gateListener = null;
 
+		link.end();
+		executor.shutdownNow();
+		executor = null;
+		linkProfile = null;
+
 		clientToolbar.removeNavigation(navigationButton);
 		navigationButton = null;
+	}
+
+	/**
+	 * Starts linking once the account in the gate can be read: the player's name and the
+	 * RuneScape profile are not always ready on the tick the gate opens.
+	 */
+	@Subscribe
+	public void onGameTick(GameTick event)
+	{
+		if (!clanGate.isActive())
+		{
+			return;
+		}
+
+		String profile = configManager.getRSProfileKey();
+		LinkAccount running = link.account();
+		if (running != null && running.getHash() == client.getAccountHash() && profile != null && profile.equals(linkProfile))
+		{
+			return;
+		}
+
+		LinkAccount account = readAccount();
+		if (account == null || profile == null)
+		{
+			return;
+		}
+
+		linkProfile = profile;
+		link.start(account, new ProfileLinkStore(configManager, profile));
+	}
+
+	@Nullable
+	private LinkAccount readAccount()
+	{
+		Player player = client.getLocalPlayer();
+		long hash = client.getAccountHash();
+		if (player == null || player.getName() == null || hash == -1)
+		{
+			return null;
+		}
+
+		int type = client.getVarbitValue(VarbitID.IRONMAN);
+		if (type < 0 || type >= ACCOUNT_TYPES.length)
+		{
+			log.debug("Unknown account type {}", type);
+			type = 0;
+		}
+		return new LinkAccount(player.getName(), hash, ACCOUNT_TYPES[type]);
+	}
+
+	private Scheduler.Cancellable schedule(Duration delay, Runnable task)
+	{
+		ScheduledFuture<?> future = executor.schedule(task, delay.toMillis(), TimeUnit.MILLISECONDS);
+		return () -> future.cancel(false);
 	}
 
 	@Provides
