@@ -90,11 +90,17 @@ final class ClientItems implements Items
 			case ItemID.NOXIOUS_HALBERD_PART_3:
 				return gePrice(ItemID.NOXIOUS_HALBERD) / 3;
 			case ItemID.MOKHAIOTL_CLOTH:
-				return gePrice(ItemID.CONFLICTION_GAUNTLETS)
-					- (gePrice(ItemID.ZENYTE_BRACELET_ENCHANTED) + gePrice(ItemID.DEMON_TEAR) * 10_000);
+				return mokhaiotlClothPrice(gePrice(ItemID.CONFLICTION_GAUNTLETS),
+					gePrice(ItemID.ZENYTE_BRACELET_ENCHANTED), gePrice(ItemID.DEMON_TEAR));
 			default:
 				return Math.max(0, itemManager.getItemPrice(id));
 		}
+	}
+
+	/** The gauntlets less what else makes them, never below 0 when the parts cost more. */
+	static long mokhaiotlClothPrice(long gauntlets, long bracelet, long demonTear)
+	{
+		return Math.max(0, gauntlets - (bracelet + demonTear * 10_000));
 	}
 
 	private long gePrice(int id)
