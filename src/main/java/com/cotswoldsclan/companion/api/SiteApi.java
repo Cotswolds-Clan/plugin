@@ -11,7 +11,16 @@ public final class SiteApi
 	/** The one User-Agent every request carries. */
 	public static final String USER_AGENT = "CotswoldsCompanion/" + VERSION + " (+https://github.com/Cotswolds-Clan/plugin)";
 
+	/** Carries the current in-game name on every request with a token. */
+	public static final String NAME_HEADER = "X-Cotswolds-Name";
+
 	private SiteApi()
 	{
+	}
+
+	/** The name as the Site expects it: the game's non-breaking spaces turned into plain spaces. */
+	public static String displayName(String name)
+	{
+		return name.replace(' ', ' ');
 	}
 }

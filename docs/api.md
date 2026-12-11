@@ -20,7 +20,7 @@ Every body in this document is also a file under [`src/test/resources/api/v1/`](
 ## Every request
 
 - Bodies are JSON, UTF-8, sent with `Content-Type: application/json`.
-- Every request carries one `User-Agent`: `CotswoldsCompanion/<version> (+https://github.com/Cotswolds-Clan/plugin)`.
+- Every request carries one `User-Agent`. The plugin sets `CotswoldsCompanion/<version> (+https://github.com/Cotswolds-Clan/plugin)`, and RuneLite's HTTP client puts its own product token in front, so the Site receives something like `RuneLite/1.13.10-b00de60 CotswoldsCompanion/1.0.0 (+https://github.com/Cotswolds-Clan/plugin)`. The Site must look for the `CotswoldsCompanion/<version>` token anywhere in the header, never match the whole header, since the RuneLite part changes with every client release.
 - Field names are `snake_case`. Times are ISO-8601 in UTC with a `Z` suffix, such as `2026-12-11T09:31:42.600Z`.
 - An optional field is left out when it has no value. It is never sent as `null`.
 
