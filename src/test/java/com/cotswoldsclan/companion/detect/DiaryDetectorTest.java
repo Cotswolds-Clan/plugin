@@ -126,6 +126,48 @@ public class DiaryDetectorTest
 	}
 
 	@Test
+	public void twoDiariesOnOneTickAreBothSent()
+	{
+		logIn(0);
+
+		varbit(VarbitID.VARROCK_DIARY_HARD_COMPLETE, 1);
+		varbit(VarbitID.FALADOR_DIARY_HARD_COMPLETE, 1);
+		tick();
+
+		assertEquals(Arrays.<Object>asList(
+			new DiaryDetector.Data("Varrock", "hard", COMPLETED_TASKS, TOTAL_TASKS),
+			new DiaryDetector.Data("Falador", "hard", COMPLETED_TASKS, TOTAL_TASKS)), sent());
+	}
+
+	@Test
+	public void aSecondDiaryOnTheNextTickIsSent()
+	{
+		logIn(0);
+
+		varbit(VarbitID.VARROCK_DIARY_HARD_COMPLETE, 1);
+		tick();
+		varbit(VarbitID.FALADOR_DIARY_HARD_COMPLETE, 1);
+		tick();
+
+		assertEquals(2, sent().size());
+	}
+
+	@Test
+	public void aLateMessageBoxAfterTheVarbitIsNotSentAgain()
+	{
+		logIn(1);
+
+		varbit(VarbitID.ATJUN_HARD_DONE, 2);
+		tick();
+		tick();
+		tick();
+		messageBox("Congratulations! You have completed all of the hard tasks in the Karamja area. Speak to Pirate Jackie the Fruit to claim your reward.");
+		tick();
+
+		assertEquals(diaries(new DiaryDetector.Data("Karamja", "hard", COMPLETED_TASKS, TOTAL_TASKS)), sent());
+	}
+
+	@Test
 	public void startingKaramjaIsNotCompletingIt()
 	{
 		logIn(0);

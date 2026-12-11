@@ -55,7 +55,8 @@ import net.runelite.client.util.Text;
 /**
  * Sends a {@code diary} report when the local player completes an achievement diary tier, if
  * the tier clears the thresholds. It sees the completion by the diary's varbit or by the game's
- * message box, whichever comes first.
+ * message box, whichever comes first: each diary's own completion, as last seen, keeps the other
+ * from sending it again.
  *
  * <p>After login, and after each loading screen, it waits a few ticks, then reads every diary's
  * varbit as the starting point. Runs on the client thread.
@@ -66,8 +67,6 @@ public class DiaryDetector
 	static final String KIND = "diary";
 	/** Ticks to wait before reading every diary, as Dink does. */
 	static final int INIT_DELAY_TICKS = 4;
-	/** Ticks after a report in which another is not sent, so a varbit and a message are one report. */
-	private static final int COOLDOWN_TICKS = 2;
 
 	/**
 	 * Diary tasks done across all areas.
@@ -103,7 +102,6 @@ public class DiaryDetector
 	/** Completions seen this tick, sent on the next once the scripts can run cleanly. */
 	private final Set<Diary> completed = new LinkedHashSet<>();
 	private int initDelayTicks;
-	private int cooldownTicks;
 
 	public DiaryDetector(GameReads game, ThresholdFilter filter, ReportSender reports)
 	{
@@ -124,8 +122,6 @@ public class DiaryDetector
 	@Subscribe
 	public void onGameTick(GameTick event)
 	{
-		cooldownTicks = Math.max(cooldownTicks - 1, 0);
-
 		// Dink sends with ClientThread.invokeLater, "to run scripts cleanly": the next tick is
 		// the same wait, and needs no ClientThread.
 		for (Diary diary : completed)
@@ -168,6 +164,12 @@ public class DiaryDetector
 			return;
 		}
 
+		Integer previous = completion.get(diary.varbit);
+		if (previous != null && diary.isComplete(previous))
+		{
+			// Its varbit came first, and was sent.
+			return;
+		}
 		completion.put(diary.varbit, diary.completeValue);
 		completed(diary);
 	}
@@ -211,14 +213,6 @@ public class DiaryDetector
 
 	private void send(Diary diary)
 	{
-		int cooldown = cooldownTicks;
-		cooldownTicks = COOLDOWN_TICKS;
-		if (cooldown > 0)
-		{
-			log.debug("Diary {} {} during cooldown: not sent", diary.tier, diary.area);
-			return;
-		}
-
 		Data data = new Data(diary.area, diary.tier,
 			game.intScript(COMPLETED_TASKS_SCRIPT), game.intScript(TOTAL_TASKS_SCRIPT));
 		log.debug("Diary completed: {}", data);
@@ -238,7 +232,6 @@ public class DiaryDetector
 		completion.clear();
 		completed.clear();
 		initDelayTicks = 0;
-		cooldownTicks = 0;
 	}
 
 	/** The {@code data} of a {@code diary} report, as docs/api.md gives it. */
