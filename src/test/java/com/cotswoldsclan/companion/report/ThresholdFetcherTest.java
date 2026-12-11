@@ -1,6 +1,7 @@
 package com.cotswoldsclan.companion.report;
 
 import com.cotswoldsclan.companion.api.SiteReply;
+import com.cotswoldsclan.companion.link.FakeScheduler;
 import com.cotswoldsclan.companion.link.LinkAccount;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -18,8 +19,8 @@ public class ThresholdFetcherTest
 	private static final Thresholds LOWER = Thresholds.defaults().toBuilder().version(2).lootMinValue(1_000).build();
 
 	private final FakeApi api = new FakeApi();
-	private final ReportSenderTest.FakeLink link = new ReportSenderTest.FakeLink();
-	private final ReportSenderTest.FakeScheduler scheduler = new ReportSenderTest.FakeScheduler();
+	private final FakeLink link = new FakeLink();
+	private final FakeScheduler scheduler = new FakeScheduler();
 	private final ThresholdFilter filter = new ThresholdFilter();
 	private final ThresholdFetcher fetcher = new ThresholdFetcher(api, link, scheduler, filter);
 
@@ -136,7 +137,7 @@ public class ThresholdFetcherTest
 	{
 		link.linked(OAK, "token");
 		fetcher.start();
-		ReportSenderTest.FakeScheduler.Task hourly = scheduler.pending();
+		FakeScheduler.Task hourly = scheduler.pending();
 
 		fetcher.stop();
 		api.answer(SiteReply.notLinked());
