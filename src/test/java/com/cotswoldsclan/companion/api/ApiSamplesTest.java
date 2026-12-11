@@ -3,16 +3,26 @@ package com.cotswoldsclan.companion.api;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -39,7 +49,8 @@ public class ApiSamplesTest
 		{
 			JsonObject report = sample("reports/" + kind + ".json");
 			assertEquals(kind, report.get("kind").getAsString());
-			UUID.fromString(report.get("id").getAsString());
+			assertEquals(kind + ": id must be a UUID", report.get("id").getAsString(),
+				UUID.fromString(report.get("id").getAsString()).toString());
 			assertTrue(kind + ": at must be UTC", report.get("at").getAsString().endsWith("Z"));
 			Instant.parse(report.get("at").getAsString());
 			assertTrue(kind + ": account_type", ACCOUNT_TYPES.contains(report.get("account_type").getAsString()));
@@ -125,15 +136,42 @@ public class ApiSamplesTest
 	public void samplesNeverContainNull() throws IOException
 	{
 		// Optional fields are left out, never sent as null (Gson drops nulls by default).
-		List<String> all = new java.util.ArrayList<>(Arrays.asList("link-request.json", "link-response.json",
-			"thresholds.json", "error.json", "report-accepted.json"));
-		for (String kind : REPORT_KINDS)
+		for (String path : allSamplePaths())
 		{
-			all.add("reports/" + kind + ".json");
+			assertFalse(path + " contains null", sample(path).toString().contains(":null"));
 		}
-		for (String path : all)
+	}
+
+	@Test
+	public void everyJsonExampleInTheDocIsASample() throws IOException
+	{
+		List<JsonElement> samples = new ArrayList<>();
+		for (String path : allSamplePaths())
 		{
-			assertTrue(path + " contains null", !sample(path).toString().contains(":null"));
+			samples.add(sample(path));
+		}
+		String doc = new String(Files.readAllBytes(Paths.get("docs", "api.md")), StandardCharsets.UTF_8)
+			.replace("\r\n", "\n");
+		Matcher block = Pattern.compile("```json\n(.*?)```", Pattern.DOTALL).matcher(doc);
+		int blocks = 0;
+		while (block.find())
+		{
+			blocks++;
+			JsonElement example = new JsonParser().parse(block.group(1));
+			assertTrue("docs/api.md example matches no sample:\n" + block.group(1), samples.contains(example));
+		}
+		assertTrue("no JSON examples found in docs/api.md", blocks > 0);
+	}
+
+	private static List<String> allSamplePaths() throws IOException
+	{
+		Path root = Paths.get("src", "test", "resources", "api", "v1");
+		try (Stream<Path> files = Files.walk(root))
+		{
+			return files.filter(f -> f.toString().endsWith(".json"))
+				.map(f -> root.relativize(f).toString().replace(File.separatorChar, '/'))
+				.sorted()
+				.collect(Collectors.toList());
 		}
 	}
 

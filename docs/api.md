@@ -15,7 +15,7 @@ There is no WebSocket in v1.
 
 ## Golden samples
 
-Every body in this document is also a file under [`src/test/resources/api/v1/`](../src/test/resources/api/v1/): one per report kind, plus the link, thresholds, error and acknowledgement bodies. They are the golden samples. The plugin's tests assert that it sends exactly these, and the Site tests against copies of them. Changing the API means changing the samples in the same commit, and [`ApiSamplesTest`](../src/test/java/com/cotswoldsclan/companion/api/ApiSamplesTest.java) checks that they stay complete and well-formed.
+Every body in this document is also a file under [`src/test/resources/api/v1/`](../src/test/resources/api/v1/): one per report kind, plus the link, thresholds, error and acknowledgement bodies. They are the golden samples. The plugin's report tests assert that it sends exactly these, and the Site tests against copies of them. Changing the API means changing the samples in the same commit. [`ApiSamplesTest`](../src/test/java/com/cotswoldsclan/companion/api/ApiSamplesTest.java) checks that the samples stay complete and well-formed, and that every JSON example in this document is one of them.
 
 ## Every request
 
@@ -40,7 +40,7 @@ token_sha256 ea866a757e4c38babfa8127cbe9a409d3e1f93a00ff1488ff735fcf917afffd0
 
 ### Authenticated requests
 
-Every request with a token also carries `X-Cotswolds-Name: <current in-game name>`: the local player's name as the game shows it, with non-breaking spaces turned into plain spaces. The name doesn't affect whether the request is accepted. It lets the Site notice a Name Change on a linked account.
+Every request with a token also carries `X-Cotswolds-Name: <current in-game name>`: the local player's name as the game shows it, with non-breaking spaces turned into plain spaces. The name doesn't affect whether the request is accepted. It lets the Site notice a Name Change on an account with a Plugin Link.
 
 ### Errors
 
@@ -175,7 +175,7 @@ Response `202 Accepted` ([`report-accepted.json`](../src/test/resources/api/v1/r
 
 ```json
 {
-  "id": "3f2c9a1e-7b4d-4c8a-9e21-5d6f7a8b9c01",
+  "id": "3f2c9a1e-7b4d-4c8a-9e21-5d6f7a8b9c03",
   "duplicate": false
 }
 ```
@@ -188,7 +188,7 @@ Response `202 Accepted` ([`report-accepted.json`](../src/test/resources/api/v1/r
 
 v1 sends these: `pet`, `collection_log`, `loot`, `level`, `xp_milestone`, `quest`, `speedrun`, `clue`, `diary`, `combat_achievement`, `slayer`, `kill_count`, `player_kill`, `toa_unique`, `leagues`.
 
-`trade` is reserved for a later version, and v1 never sends it. Deaths, logins, chat, Grand Exchange offers and group storage are never sent, in any version.
+`trade` is reserved for a later version, and v1 never sends it. Deaths, logins, chat, Grand Exchange offers and group storage are never sent.
 
 The plugin sends a report only for the local player's own events, and only if it clears the [thresholds](#get-v1thresholds).
 
@@ -220,7 +220,7 @@ Names and shapes follow what [Dink](https://github.com/pajlads/DinkPlugin/blob/m
 
 | Kind | Field | Type | | Sample |
 |---|---|---|---|---|
-| `pet` | `item_id` | integer, *opt* | **id**. Left out when the game message doesn't say which pet | [pet](../src/test/resources/api/v1/reports/pet.json) |
+| `pet` | `item_id` | integer, *opt* | **id**. Left out when the game message doesn't say which pet. Then only the account and `at` tell two apart. | [pet](../src/test/resources/api/v1/reports/pet.json) |
 | | `name` | string, *opt* | The pet's name | |
 | | `duplicate` | boolean | It was a duplicate ("you have a funny feeling…") | |
 | `collection_log` | `item_id` | integer | **id**. The new slot's item | [collection_log](../src/test/resources/api/v1/reports/collection_log.json) |
@@ -266,20 +266,19 @@ Names and shapes follow what [Dink](https://github.com/pajlads/DinkPlugin/blob/m
 | | `points` | integer | Slayer points earned for it | |
 | `kill_count` | `boss` | string | **id**. As the game's count message names it, such as `"Chambers of Xeric"` | [kill_count](../src/test/resources/api/v1/reports/kill_count.json) |
 | | `count` | integer | **id**. The new count | |
-| | `time_ms` | integer, *opt* | This kill's time, when the game showed one | |
+| | `time_ms` | integer, *opt* | This kill's time, when the game showed one. With `is_personal_best`, it is the new personal best. | |
 | | `is_personal_best` | boolean, *opt* | `true` when the game said it was a new personal best. Left out otherwise. | |
 | `player_kill` | `victim` | string | **id**. The victim's name | [player_kill](../src/test/resources/api/v1/reports/player_kill.json) |
 | | `victim_combat_level` | integer | | |
-| | `world` | integer | | |
 | `toa_unique` | `raid_level` | integer | **id** | [toa_unique](../src/test/resources/api/v1/reports/toa_unique.json) |
 | | `reward_points` | integer | **id**. The party's total | |
 | | `team_size` | integer | | |
 | `leagues` | `type` | string | **id**. `task`, `area`, `relic` or `mastery` | [task](../src/test/resources/api/v1/reports/leagues.json), [area](../src/test/resources/api/v1/reports/leagues-area.json), [relic](../src/test/resources/api/v1/reports/leagues-relic.json), [mastery](../src/test/resources/api/v1/reports/leagues-mastery.json) |
 | | `name` | string | **id**. The task, area, relic or mastery (`"Melee"`) | |
-| | `tier` | string | `task` only: a Leagues task tier | |
-| | `points` | integer | `task` only: the task's points | |
-| | `total_points` | integer | `task` only: League points after it | |
-| | `tier_number` | integer | `relic` and `mastery` only: the relic or mastery tier | |
+| | `tier` | string, *opt* | `task` only: a Leagues task tier | |
+| | `points` | integer, *opt* | `task` only: the task's points | |
+| | `total_points` | integer, *opt* | `task` only: League points after it | |
+| | `tier_number` | integer, *opt* | `relic` and `mastery` only: the relic or mastery tier | |
 
 The ToA unique report says that a purple was seen, not which item it was. The item itself comes in a `loot` report. No report names any player except the account's own, apart from `player_kill`'s `victim`.
 
