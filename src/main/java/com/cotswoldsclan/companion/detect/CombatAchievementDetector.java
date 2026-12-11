@@ -143,17 +143,10 @@ public class CombatAchievementDetector
 	@Subscribe
 	public void onGameTick(GameTick event)
 	{
-		// Dink reads the points at the end of the message's tick; the start of the next is as good.
-		for (Task task : completed)
+		if (completed.isEmpty())
 		{
-			completed(task);
+			return;
 		}
-		completed.clear();
-	}
-
-	private void completed(Task task)
-	{
-		int total = points.total();
 		NavigableMap<Integer, Tier> unlocks = new TreeMap<>();
 		for (Tier tier : Tier.values())
 		{
@@ -164,11 +157,29 @@ public class CombatAchievementDetector
 			}
 		}
 
+		// Dink reads the points at the end of the message's tick; the start of the next is as good.
+		// Tasks completed on one tick share that total, so each task's own is worked back from it:
+		// the total after a task is the final total less the points of every task after it.
+		int total = points.total();
+		for (Task task : completed)
+		{
+			total -= task.tier.getPoints();
+		}
+		for (Task task : completed)
+		{
+			int before = total;
+			total += task.tier.getPoints();
+			completed(task, before, total, unlocks);
+		}
+		completed.clear();
+	}
+
+	private void completed(Task task, int before, int total, NavigableMap<Integer, Tier> unlocks)
+	{
 		// The task unlocked a tier if the points before it were short of that tier's.
 		Map.Entry<Integer, Tier> reached = unlocks.floorEntry(total);
 		int taskPoints = task.tier.getPoints();
-		String completedTier = reached != null && total - taskPoints < reached.getKey()
-			? reached.getValue().id() : null;
+		String completedTier = reached != null && before < reached.getKey() ? reached.getValue().id() : null;
 
 		String tier = task.tier.id();
 		if (filter.combatAchievement(tier, completedTier))

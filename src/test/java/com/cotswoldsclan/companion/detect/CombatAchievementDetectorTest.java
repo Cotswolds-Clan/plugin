@@ -147,6 +147,24 @@ public class CombatAchievementDetectorTest
 	}
 
 	@Test
+	public void tasksOnOneTickEachGetTheirOwnTotalAndKeepTheUnlock()
+	{
+		// 300 before: the first hard task reaches 303, the second 306, past hard's 304.
+		points.total = 306;
+		String line = "Congratulations, you've completed a hard combat task: ";
+
+		detector.onChatMessage(new ChatMessage(null, ChatMessageType.GAMEMESSAGE, "", line + "Whack-a-Mole.", null, 0));
+		detector.onChatMessage(
+			new ChatMessage(null, ChatMessageType.GAMEMESSAGE, "", line + "I Can't Reach That.", null, 0));
+		detector.onGameTick(new GameTick());
+
+		assertEquals(Arrays.<Object>asList(
+			new Data("Whack-a-Mole", "hard", 3, 303, null),
+			new Data("I Can't Reach That", "hard", 3, 306, "hard")
+		), site.data("combat_achievement"));
+	}
+
+	@Test
 	public void tasksBelowTheThresholdsAreNeverSent()
 	{
 		points.total = 200;
