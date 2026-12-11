@@ -16,7 +16,7 @@ public class DetectorsTest
 	private final FakeSite site = new FakeSite();
 	private final FakeSkills skills = new FakeSkills();
 	private final EventBus bus = new EventBus();
-	private final Detectors detectors = new Detectors(skills, site.filter, site.sender);
+	private final Detectors detectors = new Detectors(skills, new FakeCombatTaskPoints(), site.filter, site.sender);
 
 	@Test
 	public void registeredDetectorsReportWhatTheyHear()
