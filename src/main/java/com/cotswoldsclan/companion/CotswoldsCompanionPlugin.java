@@ -1,14 +1,20 @@
 package com.cotswoldsclan.companion;
 
 import com.cotswoldsclan.companion.api.SiteLinkApi;
+import com.cotswoldsclan.companion.api.SiteReportApi;
 import com.cotswoldsclan.companion.link.LinkAccount;
+import com.cotswoldsclan.companion.link.LinkView;
 import com.cotswoldsclan.companion.link.PluginLink;
 import com.cotswoldsclan.companion.link.Scheduler;
+import com.cotswoldsclan.companion.report.ReportSender;
+import com.cotswoldsclan.companion.report.ThresholdFetcher;
+import com.cotswoldsclan.companion.report.ThresholdFilter;
 import com.google.inject.Provides;
 import java.awt.image.BufferedImage;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -68,10 +74,19 @@ public class CotswoldsCompanionPlugin extends Plugin
 	@Inject
 	private SiteLinkApi linkApi;
 
+	@Inject
+	private SiteReportApi reportApi;
+
+	@Inject
+	private ThresholdFilter thresholdFilter;
+
 	private NavigationButton navigationButton;
 	private Consumer<Boolean> gateListener;
 	private volatile ScheduledExecutorService executor;
 	private PluginLink link;
+	/** Every detector sends its reports through this. */
+	private ReportSender reports;
+	private ThresholdFetcher thresholds;
 	/** The RuneScape profile the running link session saves to. */
 	@Nullable
 	private String linkProfile;
@@ -81,8 +96,22 @@ public class CotswoldsCompanionPlugin extends Plugin
 	{
 		executor = Executors.newSingleThreadScheduledExecutor();
 		CotswoldsCompanionPanel panel = new CotswoldsCompanionPanel(() -> link.linkClicked());
-		link = new PluginLink(linkApi, this::schedule, Clock.systemUTC(), new SecureRandom(),
-			view -> SwingUtilities.invokeLater(() -> panel.showLink(view)));
+		SecureRandom random = new SecureRandom();
+		link = new PluginLink(linkApi, this::schedule, Clock.systemUTC(), random, view ->
+		{
+			SwingUtilities.invokeLater(() -> panel.showLink(view));
+			if (view.getPhase() == LinkView.Phase.LINKED)
+			{
+				// Logged in linked, or just linked. Off this thread: the link's lock is held here.
+				schedule(Duration.ZERO, () ->
+				{
+					reports.resume();
+					thresholds.start();
+				});
+			}
+		});
+		reports = new ReportSender(reportApi, link, this::schedule, Clock.systemUTC(), random, UUID::randomUUID);
+		thresholds = new ThresholdFetcher(reportApi, link, this::schedule, thresholdFilter);
 
 		BufferedImage icon = ImageUtil.loadImageResource(getClass(), "icon.png");
 		navigationButton = NavigationButton.builder()
@@ -97,8 +126,10 @@ public class CotswoldsCompanionPlugin extends Plugin
 		{
 			if (!open)
 			{
-				// Logged out or left the clan: stop polling. A new session starts on the next tick in the gate.
+				// Logged out or left the clan: stop polling and sending. A new session starts on the next tick in the gate.
 				link.end();
+				reports.stop();
+				thresholds.stop();
 			}
 			SwingUtilities.invokeLater(() -> panel.setGateOpen(open));
 		};
@@ -118,6 +149,8 @@ public class CotswoldsCompanionPlugin extends Plugin
 		gateListener = null;
 
 		link.end();
+		reports.stop();
+		thresholds.stop();
 		executor.shutdownNow();
 		executor = null;
 		linkProfile = null;

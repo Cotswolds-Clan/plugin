@@ -13,15 +13,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
-import okhttp3.Call;
-import okhttp3.Callback;
-import okhttp3.MediaType;
-import okhttp3.Protocol;
 import okhttp3.Request;
-import okhttp3.Response;
-import okhttp3.ResponseBody;
 import okio.Buffer;
-import okio.Timeout;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -31,7 +24,6 @@ public class SiteLinkApiTest
 {
 	private static final String TOKEN = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
 	private static final String TOKEN_SHA256 = "ea866a757e4c38babfa8127cbe9a409d3e1f93a00ff1488ff735fcf917afffd0";
-	private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
 
 	private final AtomicBoolean gateOpen = new AtomicBoolean(true);
 	private final FakeCalls http = new FakeCalls();
@@ -160,109 +152,6 @@ public class SiteLinkApiTest
 				read += in.read(bytes, read, bytes.length - read);
 			}
 			return new String(bytes, StandardCharsets.UTF_8);
-		}
-	}
-
-	private static final class FakeCalls implements Call.Factory
-	{
-		final List<FakeCall> calls = new ArrayList<>();
-
-		@Override
-		public Call newCall(Request request)
-		{
-			FakeCall call = new FakeCall(request);
-			calls.add(call);
-			return call;
-		}
-
-		FakeCall last()
-		{
-			return calls.get(calls.size() - 1);
-		}
-	}
-
-	private static final class FakeCall implements Call
-	{
-		final Request request;
-		Callback callback;
-
-		FakeCall(Request request)
-		{
-			this.request = request;
-		}
-
-		void respond(int code, String body, String retryAfter)
-		{
-			Response.Builder response = new Response.Builder()
-				.request(request)
-				.protocol(Protocol.HTTP_1_1)
-				.code(code)
-				.message("")
-				.body(ResponseBody.create(JSON, body));
-			if (retryAfter != null)
-			{
-				response.header("Retry-After", retryAfter);
-			}
-			try
-			{
-				callback.onResponse(this, response.build());
-			}
-			catch (IOException e)
-			{
-				throw new AssertionError(e);
-			}
-		}
-
-		void fail(IOException e)
-		{
-			callback.onFailure(this, e);
-		}
-
-		@Override
-		public Request request()
-		{
-			return request;
-		}
-
-		@Override
-		public Response execute()
-		{
-			throw new UnsupportedOperationException("the plugin never sends synchronously");
-		}
-
-		@Override
-		public void enqueue(Callback callback)
-		{
-			this.callback = callback;
-		}
-
-		@Override
-		public void cancel()
-		{
-		}
-
-		@Override
-		public boolean isExecuted()
-		{
-			return callback != null;
-		}
-
-		@Override
-		public boolean isCanceled()
-		{
-			return false;
-		}
-
-		@Override
-		public Timeout timeout()
-		{
-			return Timeout.NONE;
-		}
-
-		@Override
-		public Call clone()
-		{
-			return new FakeCall(request);
 		}
 	}
 }

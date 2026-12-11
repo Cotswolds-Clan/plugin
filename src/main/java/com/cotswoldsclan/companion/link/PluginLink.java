@@ -18,7 +18,7 @@ import lombok.extern.slf4j.Slf4j;
  * from any thread.
  */
 @Slf4j
-public class PluginLink
+public class PluginLink implements LinkSession
 {
 	static final Duration POLL_EVERY = Duration.ofSeconds(5);
 	static final Duration MAX_BACKOFF = Duration.ofMinutes(5);
@@ -93,6 +93,7 @@ public class PluginLink
 
 	/** The account of the running session, or null when none is running. */
 	@Nullable
+	@Override
 	public synchronized LinkAccount account()
 	{
 		return account;
@@ -112,6 +113,7 @@ public class PluginLink
 	 * A request with the saved token was answered {@code 401}: drop the token and show the
 	 * Link button. Never links again by itself.
 	 */
+	@Override
 	public synchronized void unauthorized()
 	{
 		if (store == null)
@@ -125,6 +127,7 @@ public class PluginLink
 
 	/** The token to send with reports, or null while not linked. */
 	@Nullable
+	@Override
 	public synchronized String token()
 	{
 		return store == null ? null : store.token();
