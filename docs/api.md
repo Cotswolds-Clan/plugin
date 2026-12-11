@@ -223,11 +223,11 @@ Names and shapes follow what [Dink](https://github.com/pajlads/DinkPlugin/blob/m
 | `pet` | `item_id` | integer, *opt* | **id**. Left out when the game message doesn't say which pet. Then only the account and `at` tell two apart. | [pet](../src/test/resources/api/v1/reports/pet.json) |
 | | `name` | string, *opt* | The pet's name | |
 | | `duplicate` | boolean | It was a duplicate ("you have a funny feeling…") | |
-| `collection_log` | `item_id` | integer | **id**. The new slot's item | [collection_log](../src/test/resources/api/v1/reports/collection_log.json) |
+| `collection_log` | `item_id` | integer | **id**. The new slot's item. The plugin sends no report when it can't tell which item it is. | [collection_log](../src/test/resources/api/v1/reports/collection_log.json) |
 | | `name` | string | | |
-| | `price` | integer | Grand Exchange price, coins | |
-| | `completed_entries` | integer | The new total of slots filled | |
-| | `total_entries` | integer | Slots in the whole log | |
+| | `price` | integer | Grand Exchange price, coins. `0` for untradeables. | |
+| | `completed_entries` | integer, *opt* | The new total of slots filled. Left out when the game hasn't sent the counts yet. | |
+| | `total_entries` | integer, *opt* | Slots in the whole log. Left out when the game hasn't sent the counts yet. | |
 | `loot` | `source` | string | **id**. The NPC or event the loot came from, as the loot tracker names it | [loot](../src/test/resources/api/v1/reports/loot.json) |
 | | `category` | string | RuneLite `LootRecordType`: `NPC`, `PLAYER`, `EVENT`, `PICKPOCKET` | |
 | | `npc_id` | integer, *opt* | When `category` is `NPC` | |

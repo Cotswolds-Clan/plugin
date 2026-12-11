@@ -128,6 +128,14 @@ public class CollectionLogDetectorTest
 	}
 
 	@Test
+	public void aSlotNoItemIsNamedForIsNotSent()
+	{
+		chat("New item added to your collection log: Forsen's left sock");
+
+		assertEquals(Collections.emptyList(), site.reports);
+	}
+
+	@Test
 	public void otherMessagesAreIgnored()
 	{
 		chat("New item added to your backpack: weed");

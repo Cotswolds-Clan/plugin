@@ -154,25 +154,30 @@ public class CollectionLogDetector
 		// The counts are invalid when the player hasn't had the character summary tab open, say.
 		boolean countsValid = total > 0 && completed > 0;
 		Integer itemId = items.idNamed(name);
-		Long price = itemId != null ? items.price(itemId) : null;
+		if (itemId == null)
+		{
+			// The Site needs the item's id, so a slot without one can't be sent.
+			log.debug("Collection log: no item is named {}: not sent", name);
+			return;
+		}
 
 		log.debug("Collection log: {} ({}/{})", name, completed, total);
-		reports.send(KIND, new Data(itemId, name, price, countsValid ? completed : null, countsValid ? total : null));
+		reports.send(KIND, new Data(itemId, name, items.price(itemId),
+			countsValid ? completed : null, countsValid ? total : null));
 	}
 
 	/**
 	 * The {@code data} of a {@code collection_log} report, as docs/api.md gives it. Like Dink,
-	 * fields the game didn't give are left out.
+	 * counts the game hasn't sent are left out.
 	 */
 	@Value
 	public static class Data
 	{
-		/** The new slot's item. Null if no item has the name. */
-		@Nullable
-		Integer itemId;
+		/** The new slot's item. */
+		int itemId;
 		String name;
-		@Nullable
-		Long price;
+		/** {@code 0} for untradeables. */
+		long price;
 		@Nullable
 		Integer completedEntries;
 		@Nullable
