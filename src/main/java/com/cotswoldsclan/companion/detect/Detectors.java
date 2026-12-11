@@ -20,7 +20,8 @@ public class Detectors
 		all = Arrays.asList(
 			new LevelDetector(skills, filter, reports),
 			new XpMilestoneDetector(filter, reports),
-			new QuestDetector(game, reports)
+			new QuestDetector(game, reports),
+			new SpeedrunDetector(game, reports)
 		);
 	}
 
