@@ -1,0 +1,15 @@
+{
+  "id": "3f2c9a1e-7b4d-4c8a-9e21-5d6f7a8b9c08",
+  "kind": "clue",
+  "at": "2026-12-11T09:31:42.600Z",
+  "account_type": "IRONMAN",
+  "data": {
+    "tier": "medium",
+    "count": 123,
+    "items": [
+      {"id": 2577, "name": "Ranger boots", "quantity": 1, "price_each": 31000000},
+      {"id": 995, "name": "Coins", "quantity": 4200, "price_each": 1}
+    ],
+    "value": 31004200
+  }
+}

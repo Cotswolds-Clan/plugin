@@ -1,0 +1,16 @@
+{
+  "id": "3f2c9a1e-7b4d-4c8a-9e21-5d6f7a8b9c03",
+  "kind": "loot",
+  "at": "2026-12-11T09:31:42.600Z",
+  "account_type": "IRONMAN",
+  "data": {
+    "source": "Abyssal demon",
+    "category": "NPC",
+    "npc_id": 415,
+    "items": [
+      {"id": 4151, "name": "Abyssal whip", "quantity": 1, "price_each": 1520000},
+      {"id": 592, "name": "Ashes", "quantity": 1, "price_each": 50}
+    ],
+    "value": 1520050
+  }
+}
