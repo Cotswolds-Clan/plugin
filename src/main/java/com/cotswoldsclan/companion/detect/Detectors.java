@@ -21,7 +21,8 @@ public class Detectors
 			new LevelDetector(skills, filter, reports),
 			new XpMilestoneDetector(filter, reports),
 			new QuestDetector(game, reports),
-			new SpeedrunDetector(game, reports)
+			new SpeedrunDetector(game, reports),
+			new DiaryDetector(game, filter, reports)
 		);
 	}
 
