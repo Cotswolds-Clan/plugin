@@ -15,10 +15,27 @@ public class Detectors
 {
 	private final List<Object> all;
 
-	public Detectors(PlayerSkills skills, ThresholdFilter filter, ReportSender reports)
+	public Detectors(GameReads game, PlayerSkills skills, PvpWorld pvp, LeagueWorld league, Items items,
+		ThresholdFilter filter, ReportSender reports)
 	{
 		all = Arrays.asList(
-			new LevelDetector(skills, filter, reports)
+			// The items' name index is built on game ticks.
+			items,
+			new LevelDetector(skills, filter, reports),
+			new CombatAchievementDetector(game, filter, reports),
+			new SlayerDetector(filter, reports),
+			new KillCountDetector(filter, reports),
+			new XpMilestoneDetector(filter, reports),
+			new QuestDetector(game, reports),
+			new SpeedrunDetector(game, reports),
+			new DiaryDetector(game, filter, reports),
+			new PlayerKillDetector(pvp, reports),
+			new ToaUniqueDetector(game, reports),
+			new LeaguesDetector(league, filter, reports),
+			new LootDetector(items, game, filter, reports),
+			new PetDetector(items, game, reports),
+			new CollectionLogDetector(items, game, reports),
+			new ClueDetector(items, game, filter, reports)
 		);
 	}
 

@@ -3,7 +3,11 @@ package com.cotswoldsclan.companion;
 import com.cotswoldsclan.companion.api.SiteLinkApi;
 import com.cotswoldsclan.companion.api.SiteReportApi;
 import com.cotswoldsclan.companion.detect.Detectors;
+import com.cotswoldsclan.companion.detect.GameReads;
+import com.cotswoldsclan.companion.detect.Items;
+import com.cotswoldsclan.companion.detect.LeagueWorld;
 import com.cotswoldsclan.companion.detect.PlayerSkills;
+import com.cotswoldsclan.companion.detect.PvpWorld;
 import com.cotswoldsclan.companion.link.LinkAccount;
 import com.cotswoldsclan.companion.link.LinkView;
 import com.cotswoldsclan.companion.link.PluginLink;
@@ -34,6 +38,7 @@ import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.game.ItemManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.ClientToolbar;
@@ -69,6 +74,9 @@ public class CotswoldsCompanionPlugin extends Plugin
 
 	@Inject
 	private EventBus eventBus;
+
+	@Inject
+	private ItemManager itemManager;
 
 	@Inject
 	private ClanGate clanGate;
@@ -120,7 +128,8 @@ public class CotswoldsCompanionPlugin extends Plugin
 		});
 		reports = new ReportSender(reportApi, link, this::schedule, Clock.systemUTC(), random, UUID::randomUUID);
 		thresholds = new ThresholdFetcher(reportApi, link, this::schedule, thresholdFilter);
-		detectors = new Detectors(PlayerSkills.of(client), thresholdFilter, reports);
+		detectors = new Detectors(GameReads.of(client), PlayerSkills.of(client), PvpWorld.of(client),
+			LeagueWorld.of(client), Items.of(client, itemManager), thresholdFilter, reports);
 		detectors.register(eventBus);
 
 		BufferedImage icon = ImageUtil.loadImageResource(getClass(), "icon.png");
