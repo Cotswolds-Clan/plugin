@@ -15,10 +15,14 @@ public class Detectors
 {
 	private final List<Object> all;
 
-	public Detectors(PlayerSkills skills, ThresholdFilter filter, ReportSender reports)
+	public Detectors(PlayerSkills skills, ThresholdFilter filter, ReportSender reports,
+		PlayerVars vars, PvpWorld pvp, LeagueWorld league)
 	{
 		all = Arrays.asList(
-			new LevelDetector(skills, filter, reports)
+			new LevelDetector(skills, filter, reports),
+			new PlayerKillDetector(pvp, reports),
+			new ToaUniqueDetector(vars, reports),
+			new LeaguesDetector(league, filter, reports)
 		);
 	}
 
