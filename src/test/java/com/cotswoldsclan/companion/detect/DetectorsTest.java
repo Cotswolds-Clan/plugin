@@ -1,7 +1,9 @@
 package com.cotswoldsclan.companion.detect;
 
 import com.cotswoldsclan.companion.report.FakeSite;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Experience;
 import net.runelite.api.HitsplatID;
@@ -14,6 +16,7 @@ import net.runelite.api.events.VarbitChanged;
 import net.runelite.api.events.WallObjectSpawned;
 import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.ObjectID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.eventbus.EventBus;
@@ -26,9 +29,13 @@ public class DetectorsTest
 	private final FakeSite site = new FakeSite();
 	private final FakeSkills skills = new FakeSkills();
 	private final FakeGameReads game = new FakeGameReads();
+	private final FakeItems items = new FakeItems()
+		.add(ItemID.PHARAOHS_SCEPTRE, "Pharaoh's sceptre", 5_000_000)
+		.add(ItemID.CHAOSELEPET, "Pet chaos elemental", 0);
+	private final FakeGame clientGame = new FakeGame();
 	private final EventBus bus = new EventBus();
 	private final Detectors detectors = new Detectors(skills, new FakeCombatTaskPoints(), site.filter, site.sender,
-		game, new FakeVars(), new FakePvp(), new FakeLeague());
+		game, new FakeVars(), new FakePvp(), new FakeLeague(), items, clientGame);
 
 	@Test
 	public void registeredDetectorsReportWhatTheyHear()
@@ -40,6 +47,7 @@ public class DetectorsTest
 		killAPlayer();
 		rollAToaPurple();
 		unlockALeaguesArea();
+		getDrops();
 
 		assertEquals(Collections.singletonList(new LevelDetector.Data("Attack", 100)), site.data("level"));
 		assertEquals(Collections.singletonList(new XpMilestoneDetector.Data("Attack", 15_000_000)),
@@ -48,6 +56,10 @@ public class DetectorsTest
 		assertEquals(Collections.singletonList(new PlayerKillDetector.Data("Romy", 99)), site.data("player_kill"));
 		assertEquals(1, site.data("toa_unique").size());
 		assertEquals(Collections.singletonList(LeaguesDetector.Data.area("Kandarin")), site.data("leagues"));
+		assertEquals(1, site.data(LootDetector.KIND).size());
+		assertEquals(1, site.data(PetDetector.KIND).size());
+		assertEquals(1, site.data(CollectionLogDetector.KIND).size());
+		assertEquals(1, site.data(ClueDetector.KIND).size());
 	}
 
 	@Test
@@ -61,6 +73,7 @@ public class DetectorsTest
 		killAPlayer();
 		rollAToaPurple();
 		unlockALeaguesArea();
+		getDrops();
 
 		assertEquals(Collections.emptyList(), site.reports);
 	}
@@ -98,11 +111,40 @@ public class DetectorsTest
 	{
 		skills.set(Skill.ATTACK, 99);
 		bus.post(new StatChanged(Skill.ATTACK, Experience.getXpForLevel(99), 99, 99));
-		for (int i = 0; i < LevelDetector.SETTLE_TICKS + 2; i++)
+		ticks(LevelDetector.SETTLE_TICKS + 2);
+		bus.post(new StatChanged(Skill.ATTACK, 15_000_000, 99, 99));
+	}
+
+	/** A sceptre, a pet with its collection log slot, and a master clue. */
+	private void getDrops()
+	{
+		clientGame.varbits.put(VarbitID.OPTION_COLLECTION_NEW_ITEM, 1);
+		for (String message : chat())
+		{
+			bus.post(FakeGame.gameMessage(message));
+		}
+		clientGame.widget(InterfaceID.TrailRewardscreen.ITEMS, ItemID.PHARAOHS_SCEPTRE, 1);
+		WidgetLoaded reward = new WidgetLoaded();
+		reward.setGroupId(InterfaceID.TRAIL_REWARDSCREEN);
+		bus.post(reward);
+		ticks(PetDetector.MAX_TICKS_WAIT + 1);
+	}
+
+	private static List<String> chat()
+	{
+		return Arrays.asList(
+			"You have found a Pharaoh's sceptre! It fell on the floor.",
+			"You have a funny feeling like you're being followed.",
+			"New item added to your collection log: Pet chaos elemental",
+			"You have completed 5 master Treasure Trails.");
+	}
+
+	private void ticks(int n)
+	{
+		for (int i = 0; i < n; i++)
 		{
 			bus.post(new GameTick());
 		}
-		bus.post(new StatChanged(Skill.ATTACK, 15_000_000, 99, 99));
 	}
 
 	private void completeQuest()
