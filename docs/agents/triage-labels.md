@@ -12,4 +12,6 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
+A `ready-for-agent` issue's acceptance criteria are its agreed test seams: an agent working it tests at them without asking for seams first. Name the seams in the criteria when writing one.
+
 Edit the "Label in our tracker" column to match whatever vocabulary you actually use.

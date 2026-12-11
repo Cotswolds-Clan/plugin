@@ -1,9 +1,8 @@
 package com.cotswoldsclan.companion.report;
 
 import com.cotswoldsclan.companion.api.SiteReply;
+import com.cotswoldsclan.companion.link.FakeScheduler;
 import com.cotswoldsclan.companion.link.LinkAccount;
-import com.cotswoldsclan.companion.link.LinkSession;
-import com.cotswoldsclan.companion.link.Scheduler;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -351,98 +350,6 @@ public class ReportSenderTest
 			assertFalse("already answered", s.answered);
 			s.answered = true;
 			s.callback.accept(reply);
-		}
-	}
-
-	static final class FakeLink implements LinkSession
-	{
-		LinkAccount account;
-		String token;
-		int unauthorized;
-
-		void linked(LinkAccount account, String token)
-		{
-			this.account = account;
-			this.token = token;
-		}
-
-		@Nullable
-		@Override
-		public LinkAccount account()
-		{
-			return account;
-		}
-
-		@Nullable
-		@Override
-		public String token()
-		{
-			return token;
-		}
-
-		@Override
-		public void unauthorized()
-		{
-			unauthorized++;
-			token = null;
-		}
-	}
-
-	static final class FakeScheduler implements Scheduler
-	{
-		final List<Task> tasks = new ArrayList<>();
-
-		static final class Task implements Scheduler.Cancellable
-		{
-			final Duration delay;
-			final Runnable runnable;
-			boolean cancelled;
-			boolean ran;
-
-			Task(Duration delay, Runnable runnable)
-			{
-				this.delay = delay;
-				this.runnable = runnable;
-			}
-
-			@Override
-			public void cancel()
-			{
-				cancelled = true;
-			}
-		}
-
-		@Override
-		public Cancellable after(Duration delay, Runnable task)
-		{
-			Task t = new Task(delay, task);
-			tasks.add(t);
-			return t;
-		}
-
-		@Nullable
-		Task pending()
-		{
-			for (Task t : tasks)
-			{
-				if (!t.cancelled && !t.ran)
-				{
-					return t;
-				}
-			}
-			return null;
-		}
-
-		Duration nextDelay()
-		{
-			return pending().delay;
-		}
-
-		void runNext()
-		{
-			Task t = pending();
-			t.ran = true;
-			t.runnable.run();
 		}
 	}
 

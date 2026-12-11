@@ -437,65 +437,6 @@ public class PluginLinkTest
 		}
 	}
 
-	static final class FakeScheduler implements Scheduler
-	{
-		final List<Task> tasks = new ArrayList<>();
-
-		static final class Task implements Scheduler.Cancellable
-		{
-			final Duration delay;
-			final Runnable runnable;
-			boolean cancelled;
-			boolean ran;
-
-			Task(Duration delay, Runnable runnable)
-			{
-				this.delay = delay;
-				this.runnable = runnable;
-			}
-
-			@Override
-			public void cancel()
-			{
-				cancelled = true;
-			}
-		}
-
-		@Override
-		public Cancellable after(Duration delay, Runnable task)
-		{
-			Task t = new Task(delay, task);
-			tasks.add(t);
-			return t;
-		}
-
-		@Nullable
-		Task pending()
-		{
-			for (Task t : tasks)
-			{
-				if (!t.cancelled && !t.ran)
-				{
-					return t;
-				}
-			}
-			return null;
-		}
-
-		Duration nextDelay()
-		{
-			return pending().delay;
-		}
-
-		/** Runs the next pending task, as the executor would once its delay passes. */
-		void runNext()
-		{
-			Task t = pending();
-			t.ran = true;
-			t.runnable.run();
-		}
-	}
-
 	static final class FakeStore implements LinkStore
 	{
 		String token;
