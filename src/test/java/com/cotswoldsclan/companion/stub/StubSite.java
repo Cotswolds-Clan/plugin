@@ -41,7 +41,7 @@ public final class StubSite
 	static final int CONFIRM_AFTER_SECONDS = 15;
 	private static final Gson PRETTY = new GsonBuilder().setPrettyPrinting().create();
 
-	/** Token SHA-256 → the pending link for it. */
+	/** Token SHA-256 -> the pending link for it. */
 	private final Map<String, Pending> pending = new ConcurrentHashMap<>();
 	/** SHA-256 of linked tokens. */
 	private final Set<String> linked = ConcurrentHashMap.newKeySet();
@@ -138,7 +138,7 @@ public final class StubSite
 			+ "-" + (1000 + ThreadLocalRandom.current().nextInt(9000));
 		Pending link = new Pending(name, code);
 		pending.put(request.get("token_sha256").getAsString(), link);
-		System.out.println("  → code " + code + ", confirms itself in " + CONFIRM_AFTER_SECONDS + " s");
+		System.out.println("  -> code " + code + ", confirms itself in " + CONFIRM_AFTER_SECONDS + " s");
 
 		JsonObject answer = new JsonObject();
 		answer.addProperty("code", code);
@@ -168,7 +168,7 @@ public final class StubSite
 		{
 			pending.remove(hash);
 			linked.add(hash);
-			System.out.println("  → " + link.name + " linked");
+			System.out.println("  -> " + link.name + " linked");
 			send(exchange, 200, "{\"state\": \"linked\"}");
 		}
 		else
@@ -187,7 +187,7 @@ public final class StubSite
 		String etag = "\"1\"";
 		if (etag.equals(exchange.getRequestHeaders().getFirst("If-None-Match")))
 		{
-			System.out.println("  → 304");
+			System.out.println("  -> 304");
 			exchange.getResponseHeaders().set("ETag", etag);
 			exchange.sendResponseHeaders(304, -1);
 			exchange.close();
@@ -226,7 +226,7 @@ public final class StubSite
 		}
 		String id = report.get("id").getAsString();
 		boolean duplicate = !reportIds.add(id);
-		System.out.println("  → accepted a " + report.get("kind").getAsString() + " report" + (duplicate ? " (duplicate)" : ""));
+		System.out.println("  -> accepted a " + report.get("kind").getAsString() + " report" + (duplicate ? " (duplicate)" : ""));
 		send(exchange, 202, "{\"id\": \"" + id + "\", \"duplicate\": " + duplicate + "}");
 	}
 
@@ -262,7 +262,7 @@ public final class StubSite
 
 	private static void error(HttpExchange exchange, int status, String error) throws IOException
 	{
-		System.out.println("  → " + status + " " + error);
+		System.out.println("  -> " + status + " " + error);
 		send(exchange, status, "{\"error\": \"" + error + "\", \"message\": \"From the stub Site.\"}");
 	}
 
