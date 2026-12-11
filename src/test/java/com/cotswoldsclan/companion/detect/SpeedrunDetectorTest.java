@@ -51,7 +51,7 @@ public class SpeedrunDetectorTest
 	private static final long PERSONAL_BEST_MS = 90_250;
 
 	private final FakeSite site = new FakeSite();
-	private final FakeGameReads game = new FakeGameReads();
+	private final FakeGame game = new FakeGame();
 	private final SpeedrunDetector detector = new SpeedrunDetector(game, site.sender);
 
 	/** Dink's speedrun scroll. */

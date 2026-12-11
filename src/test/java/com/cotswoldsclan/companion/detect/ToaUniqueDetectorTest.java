@@ -22,8 +22,8 @@ import org.junit.Test;
 public class ToaUniqueDetectorTest
 {
 	private final FakeSite site = new FakeSite();
-	private final FakeVars vars = new FakeVars();
-	private final ToaUniqueDetector detector = new ToaUniqueDetector(vars, site.sender);
+	private final FakeGame game = new FakeGame();
+	private final ToaUniqueDetector detector = new ToaUniqueDetector(game, site.sender);
 
 	/** A party of three at raid level 350 with 30,000 points between them. */
 	@Before
@@ -52,7 +52,7 @@ public class ToaUniqueDetectorTest
 		varbit(VarbitID.TOA_VAULT_SARCOPHAGUS, 3);
 		vaultLoads();
 
-		assertEquals(GameFakes.sampleData("toa_unique.json"), GameFakes.wire(sent().get(0)));
+		assertEquals(GoldenSample.data("toa_unique.json"), GoldenSample.wire(sent().get(0)));
 	}
 
 	@Test
@@ -88,7 +88,7 @@ public class ToaUniqueDetectorTest
 	@Test
 	public void aPartyMemberWhoLeavesIsNotCounted()
 	{
-		vars.set(VarbitID.TOA_CLIENT_P2, 0);
+		game.varbit(VarbitID.TOA_CLIENT_P2, 0);
 		varbit(VarbitID.TOA_CLIENT_P2, 0);
 		tick();
 
@@ -104,7 +104,7 @@ public class ToaUniqueDetectorTest
 		// The party leaves ToA: every member's varbit goes to 0.
 		for (int varbit : new int[]{VarbitID.TOA_CLIENT_P0, VarbitID.TOA_CLIENT_P1, VarbitID.TOA_CLIENT_P2})
 		{
-			vars.set(varbit, 0);
+			game.varbit(varbit, 0);
 			varbit(varbit, 0);
 		}
 		tick();
@@ -151,19 +151,19 @@ public class ToaUniqueDetectorTest
 	private void wallSpawns(int id)
 	{
 		WallObjectSpawned event = new WallObjectSpawned();
-		event.setWallObject(GameFakes.wallObject(id));
+		event.setWallObject(FakeGame.wallObject(id));
 		detector.onWallObjectSpawned(event);
 	}
 
 	private void partyMember(int varbit)
 	{
-		vars.set(varbit, 1);
+		game.varbit(varbit, 1);
 		varbit(varbit, 1);
 	}
 
 	private void chest(int varbit, int value)
 	{
-		vars.set(varbit, value);
+		game.varbit(varbit, value);
 		varbit(varbit, value);
 	}
 

@@ -37,12 +37,10 @@ import java.util.regex.Pattern;
 import javax.annotation.Nullable;
 import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
-import net.runelite.api.ChatMessageType;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.client.eventbus.Subscribe;
-import net.runelite.client.util.Text;
 
 /**
  * Sends a {@code speedrun} report when the local player finishes a quest speedrun: the game
@@ -74,14 +72,8 @@ public class SpeedrunDetector
 	@Subscribe
 	public void onChatMessage(ChatMessage event)
 	{
-		if (event.getType() != ChatMessageType.GAMEMESSAGE || "runelite".equals(event.getName())
-			|| "runelite".equals(event.getSender()))
-		{
-			return;
-		}
-
-		String message = Text.removeTags(event.getMessage().replace("<br>", "\n")).replace(' ', ' ').trim();
-		if (message.startsWith(DURATION))
+		String message = ChatText.gameMessage(event);
+		if (message != null && message.startsWith(DURATION))
 		{
 			personalBest = message.endsWith(NEW_BEST);
 		}

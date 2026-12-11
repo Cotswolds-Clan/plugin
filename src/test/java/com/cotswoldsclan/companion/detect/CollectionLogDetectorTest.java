@@ -66,9 +66,9 @@ public class CollectionLogDetectorTest
 	@Before
 	public void logIn()
 	{
-		game.varbits.put(VarbitID.OPTION_COLLECTION_NEW_ITEM, 1);
-		game.varps.put(VarPlayerID.COLLECTION_COUNT_MAX, TOTAL_ENTRIES);
-		game.varps.put(VarPlayerID.COLLECTION_COUNT, 299);
+		game.varbit(VarbitID.OPTION_COLLECTION_NEW_ITEM, 1);
+		game.varp(VarPlayerID.COLLECTION_COUNT_MAX, TOTAL_ENTRIES);
+		game.varp(VarPlayerID.COLLECTION_COUNT, 299);
 		tick();
 	}
 
@@ -83,9 +83,9 @@ public class CollectionLogDetectorTest
 	@Test
 	public void aNewSlotInThePopupIsSentAndTheChatIgnored()
 	{
-		game.varbits.put(VarbitID.OPTION_COLLECTION_NEW_ITEM, 3);
-		game.varcStrings.put(VarClientID.NOTIFICATION_TITLE, "Collection log");
-		game.varcStrings.put(VarClientID.NOTIFICATION_MAIN, "New item:<br>Seercull");
+		game.varbit(VarbitID.OPTION_COLLECTION_NEW_ITEM, 3);
+		game.varcString(VarClientID.NOTIFICATION_TITLE, "Collection log");
+		game.varcString(VarClientID.NOTIFICATION_MAIN, "New item:<br>Seercull");
 
 		chat("New item added to your collection log: Seercull");
 		assertEquals(Collections.emptyList(), site.reports);
@@ -100,14 +100,14 @@ public class CollectionLogDetectorTest
 	public void unknownCountsAreLeftOutUntilTheGameSendsThem()
 	{
 		gameState(GameState.LOGIN_SCREEN);
-		game.varps.put(VarPlayerID.COLLECTION_COUNT, 0);
-		game.varps.put(VarPlayerID.COLLECTION_COUNT_MAX, 0);
+		game.varp(VarPlayerID.COLLECTION_COUNT, 0);
+		game.varp(VarPlayerID.COLLECTION_COUNT_MAX, 0);
 
 		chat("New item added to your collection log: Seercull");
 
 		// Jagex sends the counts shortly after.
-		game.varps.put(VarPlayerID.COLLECTION_COUNT, 100);
-		game.varps.put(VarPlayerID.COLLECTION_COUNT_MAX, TOTAL_ENTRIES);
+		game.varp(VarPlayerID.COLLECTION_COUNT, 100);
+		game.varp(VarPlayerID.COLLECTION_COUNT_MAX, TOTAL_ENTRIES);
 		tick();
 		chat("New item added to your collection log: Seers ring");
 
@@ -147,8 +147,8 @@ public class CollectionLogDetectorTest
 	public void theDataIsTheGoldenSample()
 	{
 		items.add(ItemID.TRAIL_ZAMORAK_CHAPS, "Zamorak chaps", 500_812);
-		game.varps.put(VarPlayerID.COLLECTION_COUNT_MAX, 1568);
-		game.varps.put(VarPlayerID.COLLECTION_COUNT, 420);
+		game.varp(VarPlayerID.COLLECTION_COUNT_MAX, 1568);
+		game.varp(VarPlayerID.COLLECTION_COUNT, 420);
 		gameState(GameState.LOGIN_SCREEN);
 		tick();
 

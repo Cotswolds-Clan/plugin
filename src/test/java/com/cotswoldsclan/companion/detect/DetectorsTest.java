@@ -28,14 +28,13 @@ public class DetectorsTest
 {
 	private final FakeSite site = new FakeSite();
 	private final FakeSkills skills = new FakeSkills();
-	private final FakeGameReads game = new FakeGameReads();
+	private final FakeGame game = new FakeGame();
 	private final FakeItems items = new FakeItems()
 		.add(ItemID.PHARAOHS_SCEPTRE, "Pharaoh's sceptre", 5_000_000)
 		.add(ItemID.CHAOSELEPET, "Pet chaos elemental", 0);
-	private final FakeGame clientGame = new FakeGame();
 	private final EventBus bus = new EventBus();
-	private final Detectors detectors = new Detectors(skills, new FakeCombatTaskPoints(), site.filter, site.sender,
-		game, new FakeVars(), new FakePvp(), new FakeLeague(), items, clientGame);
+	private final Detectors detectors =
+		new Detectors(game, skills, new FakePvp(), new FakeLeague(), items, site.filter, site.sender);
 
 	@Test
 	public void registeredDetectorsReportWhatTheyHear()
@@ -118,12 +117,12 @@ public class DetectorsTest
 	/** A sceptre, a pet with its collection log slot, and a master clue. */
 	private void getDrops()
 	{
-		clientGame.varbits.put(VarbitID.OPTION_COLLECTION_NEW_ITEM, 1);
+		game.varbit(VarbitID.OPTION_COLLECTION_NEW_ITEM, 1);
 		for (String message : chat())
 		{
 			bus.post(FakeGame.gameMessage(message));
 		}
-		clientGame.widget(InterfaceID.TrailRewardscreen.ITEMS, ItemID.PHARAOHS_SCEPTRE, 1);
+		game.widget(InterfaceID.TrailRewardscreen.ITEMS, ItemID.PHARAOHS_SCEPTRE, 1);
 		WidgetLoaded reward = new WidgetLoaded();
 		reward.setGroupId(InterfaceID.TRAIL_REWARDSCREEN);
 		bus.post(reward);
@@ -159,8 +158,8 @@ public class DetectorsTest
 	private void killAPlayer()
 	{
 		HitsplatApplied hit = new HitsplatApplied();
-		hit.setActor(GameFakes.player("Romy", 99, true));
-		hit.setHitsplat(GameFakes.hitsplat(HitsplatID.DAMAGE_ME, 12));
+		hit.setActor(FakeGame.player("Romy", 99, true));
+		hit.setHitsplat(FakeGame.hitsplat(HitsplatID.DAMAGE_ME, 12));
 		bus.post(hit);
 		bus.post(new GameTick());
 	}
@@ -172,7 +171,7 @@ public class DetectorsTest
 		sarcophagus.setValue(1);
 		bus.post(sarcophagus);
 		WallObjectSpawned wall = new WallObjectSpawned();
-		wall.setWallObject(GameFakes.wallObject(ObjectID.TOA_VAULT_BARRIER_PARENT));
+		wall.setWallObject(FakeGame.wallObject(ObjectID.TOA_VAULT_BARRIER_PARENT));
 		bus.post(wall);
 		bus.post(new GameTick());
 	}

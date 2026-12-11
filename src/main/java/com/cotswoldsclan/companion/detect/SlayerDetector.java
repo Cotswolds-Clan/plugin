@@ -85,7 +85,7 @@ public class SlayerDetector
 	@Subscribe
 	public void onChatMessage(ChatMessage event)
 	{
-		String message = ChatLines.gameMessage(event);
+		String message = ChatText.gameMessage(event);
 		if (message == null)
 		{
 			return;

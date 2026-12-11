@@ -84,7 +84,7 @@ public class PetDetector
 		"Yami", "Youngllef")));
 
 	private final Items items;
-	private final ClientReads game;
+	private final GameReads game;
 	private final ReportSender reports;
 
 	/** Null until a pet is seen, then {@link #UNNAMED} until its name is. */
@@ -102,7 +102,7 @@ public class PetDetector
 	private Boolean previouslyOwned;
 	private int ticksWaited;
 
-	public PetDetector(Items items, ClientReads game, ReportSender reports)
+	public PetDetector(Items items, GameReads game, ReportSender reports)
 	{
 		this.items = items;
 		this.game = game;

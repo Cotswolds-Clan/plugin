@@ -53,7 +53,7 @@ public class DiaryDetectorTest
 	private static final int TOTAL_TASKS = 492;
 
 	private final FakeSite site = new FakeSite();
-	private final FakeGameReads game = new FakeGameReads();
+	private final FakeGame game = new FakeGame();
 	private final DiaryDetector detector = new DiaryDetector(game, site.filter, site.sender);
 
 	/** Dink's task counts. */

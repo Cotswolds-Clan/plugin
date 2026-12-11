@@ -106,16 +106,16 @@ public class CombatAchievementDetector
 		}
 	}
 
-	private final CombatTaskPoints points;
+	private final GameReads game;
 	private final ThresholdFilter filter;
 	private final ReportSender reports;
 
 	/** Tasks completed this tick, read once the game has sent the new points. */
 	private final List<Task> completed = new ArrayList<>();
 
-	public CombatAchievementDetector(CombatTaskPoints points, ThresholdFilter filter, ReportSender reports)
+	public CombatAchievementDetector(GameReads game, ThresholdFilter filter, ReportSender reports)
 	{
-		this.points = points;
+		this.game = game;
 		this.filter = filter;
 		this.reports = reports;
 	}
@@ -123,7 +123,7 @@ public class CombatAchievementDetector
 	@Subscribe
 	public void onChatMessage(ChatMessage event)
 	{
-		String message = ChatLines.gameMessage(event);
+		String message = ChatText.gameMessage(event);
 		if (message == null)
 		{
 			return;
@@ -150,7 +150,7 @@ public class CombatAchievementDetector
 		NavigableMap<Integer, Tier> unlocks = new TreeMap<>();
 		for (Tier tier : Tier.values())
 		{
-			int unlockAt = points.unlockAt(tier);
+			int unlockAt = game.varbit(tier.getUnlockVarbit());
 			if (unlockAt > 0)
 			{
 				unlocks.put(unlockAt, tier);
@@ -160,7 +160,7 @@ public class CombatAchievementDetector
 		// Dink reads the points at the end of the message's tick; the start of the next is as good.
 		// Tasks completed on one tick share that total, so each task's own is worked back from it:
 		// the total after a task is the final total less the points of every task after it.
-		int total = points.total();
+		int total = game.varbit(VarbitID.CA_POINTS);
 		for (Task task : completed)
 		{
 			total -= task.tier.getPoints();

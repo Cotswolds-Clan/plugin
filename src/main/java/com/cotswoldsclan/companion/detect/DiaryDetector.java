@@ -50,7 +50,6 @@ import net.runelite.api.events.GameTick;
 import net.runelite.api.events.VarbitChanged;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.eventbus.Subscribe;
-import net.runelite.client.util.Text;
 
 /**
  * Sends a {@code diary} report when the local player completes an achievement diary tier, if
@@ -150,7 +149,7 @@ public class DiaryDetector
 			return;
 		}
 
-		String message = Text.removeTags(event.getMessage().replace("<br>", "\n")).replace(' ', ' ').trim();
+		String message = ChatText.sanitize(event.getMessage());
 		Matcher matcher = COMPLETION.matcher(message);
 		if (!matcher.find())
 		{

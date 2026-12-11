@@ -2,14 +2,11 @@ package com.cotswoldsclan.companion;
 
 import com.cotswoldsclan.companion.api.SiteLinkApi;
 import com.cotswoldsclan.companion.api.SiteReportApi;
-import com.cotswoldsclan.companion.detect.ClientReads;
-import com.cotswoldsclan.companion.detect.CombatTaskPoints;
 import com.cotswoldsclan.companion.detect.Detectors;
 import com.cotswoldsclan.companion.detect.GameReads;
 import com.cotswoldsclan.companion.detect.Items;
 import com.cotswoldsclan.companion.detect.LeagueWorld;
 import com.cotswoldsclan.companion.detect.PlayerSkills;
-import com.cotswoldsclan.companion.detect.PlayerVars;
 import com.cotswoldsclan.companion.detect.PvpWorld;
 import com.cotswoldsclan.companion.link.LinkAccount;
 import com.cotswoldsclan.companion.link.LinkView;
@@ -131,9 +128,8 @@ public class CotswoldsCompanionPlugin extends Plugin
 		});
 		reports = new ReportSender(reportApi, link, this::schedule, Clock.systemUTC(), random, UUID::randomUUID);
 		thresholds = new ThresholdFetcher(reportApi, link, this::schedule, thresholdFilter);
-		detectors = new Detectors(PlayerSkills.of(client), CombatTaskPoints.of(client), thresholdFilter, reports,
-			GameReads.of(client), PlayerVars.of(client), PvpWorld.of(client), LeagueWorld.of(client),
-			Items.of(client, itemManager), ClientReads.of(client));
+		detectors = new Detectors(GameReads.of(client), PlayerSkills.of(client), PvpWorld.of(client),
+			LeagueWorld.of(client), Items.of(client, itemManager), thresholdFilter, reports);
 		detectors.register(eventBus);
 
 		BufferedImage icon = ImageUtil.loadImageResource(getClass(), "icon.png");

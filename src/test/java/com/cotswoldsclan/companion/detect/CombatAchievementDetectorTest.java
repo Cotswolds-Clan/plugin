@@ -35,50 +35,40 @@ import com.cotswoldsclan.companion.detect.CombatAchievementDetector.Data;
 import com.cotswoldsclan.companion.detect.CombatAchievementDetector.Tier;
 import com.cotswoldsclan.companion.report.FakeSite;
 import com.cotswoldsclan.companion.report.Thresholds;
-import com.google.gson.FieldNamingPolicy;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.gameval.VarbitID;
 import static org.junit.Assert.assertEquals;
 import org.junit.Before;
 import org.junit.Test;
 
 public class CombatAchievementDetectorTest
 {
-	private static final Gson WIRE =
-		new GsonBuilder().setFieldNamingPolicy(FieldNamingPolicy.LOWER_CASE_WITH_UNDERSCORES).create();
-
 	private final FakeSite site = new FakeSite();
-	private final FakeCombatTaskPoints points = new FakeCombatTaskPoints();
+	private final FakeGame game = new FakeGame();
 	private final CombatAchievementDetector detector =
-		new CombatAchievementDetector(points, site.filter, site.sender);
+		new CombatAchievementDetector(game, site.filter, site.sender);
 
 	/** Dink's unlock points, elite's not yet sent by the game. */
 	@Before
 	public void unlockPoints()
 	{
-		points.unlockAt(Tier.EASY, 33);
-		points.unlockAt(Tier.MEDIUM, 115);
-		points.unlockAt(Tier.HARD, 304);
-		points.unlockAt(Tier.MASTER, 1465);
-		points.unlockAt(Tier.GRANDMASTER, 2005);
+		game.varbit(Tier.EASY.getUnlockVarbit(), 33);
+		game.varbit(Tier.MEDIUM.getUnlockVarbit(), 115);
+		game.varbit(Tier.HARD.getUnlockVarbit(), 304);
+		game.varbit(Tier.MASTER.getUnlockVarbit(), 1465);
+		game.varbit(Tier.GRANDMASTER.getUnlockVarbit(), 2005);
 	}
 
 	@Test
 	public void aTaskIsSentWithItsPoints()
 	{
-		points.total = 200;
+		game.varbit(VarbitID.CA_POINTS, 200);
 
 		complete("Congratulations, you've completed a hard combat task: Whack-a-Mole.");
 
@@ -88,7 +78,7 @@ public class CombatAchievementDetectorTest
 	@Test
 	public void aTaskThatUnlocksATiersRewardsNamesThatTier()
 	{
-		points.total = 1460 + 6;
+		game.varbit(VarbitID.CA_POINTS, 1460 + 6);
 
 		complete("Congratulations, you've completed a grandmaster combat task: No Pressure (6 points).");
 
@@ -99,7 +89,7 @@ public class CombatAchievementDetectorTest
 	@Test
 	public void theLastTaskUnlocksGrandmaster()
 	{
-		points.total = 1999 + 6;
+		game.varbit(VarbitID.CA_POINTS, 1999 + 6);
 
 		complete("Congratulations, you've completed a grandmaster combat task: No Pressure (6 points).");
 
@@ -110,11 +100,11 @@ public class CombatAchievementDetectorTest
 	@Test
 	public void theDataIsTheGoldenSample() throws IOException
 	{
-		points.total = 1465;
+		game.varbit(VarbitID.CA_POINTS, 1465);
 
 		complete("Congratulations, you've completed a grandmaster combat task: Peach Conjurer (6 points).");
 
-		assertEquals(goldenData(), WIRE.toJsonTree(site.data("combat_achievement").get(0)));
+		GoldenSample.assertData(CombatAchievementDetector.KIND, site.data("combat_achievement").get(0));
 	}
 
 	@Test
@@ -123,7 +113,7 @@ public class CombatAchievementDetectorTest
 		site.thresholds(Thresholds.defaults().toBuilder()
 			.combatTaskTiers(Arrays.asList("easy", "medium", "hard", "elite", "master", "grandmaster"))
 			.build());
-		points.total = 200;
+		game.varbit(VarbitID.CA_POINTS, 200);
 
 		complete("Congratulations, you've completed an easy combat task: Defence? What Defence?.");
 		complete("Congratulations, you've completed an easy combat task: A Slow Death.");
@@ -150,7 +140,7 @@ public class CombatAchievementDetectorTest
 	public void tasksOnOneTickEachGetTheirOwnTotalAndKeepTheUnlock()
 	{
 		// 300 before: the first hard task reaches 303, the second 306, past hard's 304.
-		points.total = 306;
+		game.varbit(VarbitID.CA_POINTS, 306);
 		String line = "Congratulations, you've completed a hard combat task: ";
 
 		detector.onChatMessage(new ChatMessage(null, ChatMessageType.GAMEMESSAGE, "", line + "Whack-a-Mole.", null, 0));
@@ -167,7 +157,7 @@ public class CombatAchievementDetectorTest
 	@Test
 	public void tasksBelowTheThresholdsAreNeverSent()
 	{
-		points.total = 200;
+		game.varbit(VarbitID.CA_POINTS, 200);
 
 		complete("Congratulations, you've completed an easy combat task: A Slow Death.");
 		complete("Congratulations, you've completed a medium combat task: Fire in the Hole!.");
@@ -178,7 +168,7 @@ public class CombatAchievementDetectorTest
 	@Test
 	public void aTaskBelowTheThresholdsThatUnlocksATierIsSent()
 	{
-		points.total = 33;
+		game.varbit(VarbitID.CA_POINTS, 33);
 
 		complete("Congratulations, you've completed an easy combat task: A Slow Death.");
 
@@ -188,7 +178,7 @@ public class CombatAchievementDetectorTest
 	@Test
 	public void otherLinesAreIgnored()
 	{
-		points.total = 200;
+		game.varbit(VarbitID.CA_POINTS, 200);
 
 		complete("Congratulations, you've completed a gachi combat task: Swordfight with the homies.");
 		complete("Your King Black Dragon kill count is: 581.");
@@ -201,7 +191,7 @@ public class CombatAchievementDetectorTest
 	@Test
 	public void onlyTheGamesOwnMessagesCount()
 	{
-		points.total = 200;
+		game.varbit(VarbitID.CA_POINTS, 200);
 		String line = "Congratulations, you've completed a hard combat task: Whack-a-Mole.";
 
 		detector.onChatMessage(new ChatMessage(null, ChatMessageType.PUBLICCHAT, "Oak Leaf", line, null, 0));
@@ -216,15 +206,6 @@ public class CombatAchievementDetectorTest
 	{
 		detector.onChatMessage(new ChatMessage(null, ChatMessageType.GAMEMESSAGE, "", message, null, 0));
 		detector.onGameTick(new GameTick());
-	}
-
-	private JsonObject goldenData() throws IOException
-	{
-		try (Reader sample = new InputStreamReader(
-			getClass().getResourceAsStream("/api/v1/reports/combat_achievement.json"), StandardCharsets.UTF_8))
-		{
-			return new JsonParser().parse(sample).getAsJsonObject().getAsJsonObject("data");
-		}
 	}
 
 	private static List<Object> sent(Data data)

@@ -144,11 +144,11 @@ public class LootDetector
 	}
 
 	private final Items items;
-	private final ClientReads game;
+	private final GameReads game;
 	private final ThresholdFilter filter;
 	private final ReportSender reports;
 
-	public LootDetector(Items items, ClientReads game, ThresholdFilter filter, ReportSender reports)
+	public LootDetector(Items items, GameReads game, ThresholdFilter filter, ReportSender reports)
 	{
 		this.items = items;
 		this.game = game;

@@ -92,7 +92,7 @@ public class LootDetectorTest
 	@Test
 	public void theWhispererIsSentFromTheLootTrackerOnly()
 	{
-		game.npcs.put("The Whisperer", NpcID.WHISPERER);
+		game.npcInScene("The Whisperer", NpcID.WHISPERER);
 
 		detector.onNpcLootReceived(new NpcLootReceived(FakeGame.npc(NpcID.WHISPERER, "The Whisperer"), stacks(ItemID.RUBY, 1)));
 		detector.onLootReceived(new LootReceived("The Whisperer", 99, LootRecordType.NPC, stacks(ItemID.RUBY, 1), 1, null));

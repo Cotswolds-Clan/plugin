@@ -130,10 +130,10 @@ public class LeaguesDetectorTest
 		message("Congratulations, you've unlocked a new Melee Combat Mastery: Melee I.");
 
 		List<Object> sent = sent();
-		assertEquals(GameFakes.sampleData("leagues.json"), GameFakes.wire(sent.get(0)));
-		assertEquals(GameFakes.sampleData("leagues-area.json"), GameFakes.wire(sent.get(1)));
-		assertEquals(GameFakes.sampleData("leagues-relic.json"), GameFakes.wire(sent.get(2)));
-		assertEquals(GameFakes.sampleData("leagues-mastery.json"), GameFakes.wire(sent.get(3)));
+		assertEquals(GoldenSample.data("leagues.json"), GoldenSample.wire(sent.get(0)));
+		assertEquals(GoldenSample.data("leagues-area.json"), GoldenSample.wire(sent.get(1)));
+		assertEquals(GoldenSample.data("leagues-relic.json"), GoldenSample.wire(sent.get(2)));
+		assertEquals(GoldenSample.data("leagues-mastery.json"), GoldenSample.wire(sent.get(3)));
 	}
 
 	@Test

@@ -69,7 +69,7 @@ public class ToaUniqueDetector
 	/** A vault chest's value when its loot is another party member's. */
 	private static final int SOMEONE_ELSES_CHEST = 2;
 
-	private final PlayerVars vars;
+	private final GameReads game;
 	private final ReportSender reports;
 
 	private int raidLevel;
@@ -81,9 +81,9 @@ public class ToaUniqueDetector
 	/** The vault has loaded: check for a purple on the next tick, once its varbits are all in. */
 	private boolean vaultLoaded;
 
-	public ToaUniqueDetector(PlayerVars vars, ReportSender reports)
+	public ToaUniqueDetector(GameReads game, ReportSender reports)
 	{
-		this.vars = vars;
+		this.game = game;
 		this.reports = reports;
 	}
 
@@ -155,7 +155,7 @@ public class ToaUniqueDetector
 			int size = 0;
 			for (int varbit : PARTY_VARBITS)
 			{
-				size += Math.min(vars.varbit(varbit), 1);
+				size += Math.min(game.varbit(varbit), 1);
 			}
 			teamSize = size;
 			if (size == 0)
@@ -185,7 +185,7 @@ public class ToaUniqueDetector
 
 		for (int varbit : CHEST_VARBITS)
 		{
-			if (vars.varbit(varbit) == SOMEONE_ELSES_CHEST)
+			if (game.varbit(varbit) == SOMEONE_ELSES_CHEST)
 			{
 				log.debug("A ToA purple went to another party member");
 				return;

@@ -84,8 +84,8 @@ public class PetDetectorTest
 	@Test
 	public void theCollectionLogPopupNamesThePet()
 	{
-		game.varcStrings.put(VarClientID.NOTIFICATION_TITLE, "Collection log");
-		game.varcStrings.put(VarClientID.NOTIFICATION_MAIN, "New item:<br>TzRek-Jad");
+		game.varcString(VarClientID.NOTIFICATION_TITLE, "Collection log");
+		game.varcString(VarClientID.NOTIFICATION_MAIN, "New item:<br>TzRek-Jad");
 
 		chat("You have a funny feeling like you're being followed.");
 		detector.onScriptPostFired(new ScriptPostFired(ScriptID.NOTIFICATION_DELAY));

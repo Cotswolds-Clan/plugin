@@ -61,7 +61,7 @@ public class ClueDetector
 		Pattern.compile("You have completed (?<count>\\d+) (?<tier>\\w+) Treasure Trails?\\.");
 
 	private final Items items;
-	private final ClientReads game;
+	private final GameReads game;
 	private final ThresholdFilter filter;
 	private final ReportSender reports;
 
@@ -72,7 +72,7 @@ public class ClueDetector
 	/** Ticks with only the chat message: it goes stale after one. */
 	private int ticksWaited;
 
-	public ClueDetector(Items items, ClientReads game, ThresholdFilter filter, ReportSender reports)
+	public ClueDetector(Items items, GameReads game, ThresholdFilter filter, ReportSender reports)
 	{
 		this.items = items;
 		this.game = game;

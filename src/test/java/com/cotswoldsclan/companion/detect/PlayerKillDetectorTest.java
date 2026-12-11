@@ -64,10 +64,10 @@ public class PlayerKillDetectorTest
 	@Test
 	public void theDataIsTheGoldenSample()
 	{
-		hit(GameFakes.player("Some Pker", 69, true), HitsplatID.DAMAGE_ME, 12);
+		hit(FakeGame.player("Some Pker", 69, true), HitsplatID.DAMAGE_ME, 12);
 		tick();
 
-		assertEquals(GameFakes.sampleData("player_kill.json"), GameFakes.wire(sent().get(0)));
+		assertEquals(GoldenSample.data("player_kill.json"), GoldenSample.wire(sent().get(0)));
 	}
 
 	@Test
@@ -140,7 +140,7 @@ public class PlayerKillDetectorTest
 	@Test
 	public void theLocalPlayerIsNotTheirOwnVictim()
 	{
-		Player me = GameFakes.player("Oak Leaf", 100, true);
+		Player me = FakeGame.player("Oak Leaf", 100, true);
 		world.localPlayer = me;
 
 		hit(me, HitsplatID.DAMAGE_ME, 18);
@@ -152,7 +152,7 @@ public class PlayerKillDetectorTest
 	@Test
 	public void aPlayerHitButAliveIsNotAKill()
 	{
-		hit(GameFakes.player(TARGET, LEVEL, false), HitsplatID.DAMAGE_ME, 12);
+		hit(FakeGame.player(TARGET, LEVEL, false), HitsplatID.DAMAGE_ME, 12);
 		tick();
 
 		assertEquals(Collections.emptyList(), site.reports);
@@ -160,14 +160,14 @@ public class PlayerKillDetectorTest
 
 	private static Player target()
 	{
-		return GameFakes.player(TARGET, LEVEL, true);
+		return FakeGame.player(TARGET, LEVEL, true);
 	}
 
 	private void hit(Actor actor, int type, int amount)
 	{
 		HitsplatApplied event = new HitsplatApplied();
 		event.setActor(actor);
-		event.setHitsplat(GameFakes.hitsplat(type, amount));
+		event.setHitsplat(FakeGame.hitsplat(type, amount));
 		detector.onHitsplatApplied(event);
 	}
 

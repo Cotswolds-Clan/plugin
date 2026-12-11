@@ -65,7 +65,7 @@ public class CollectionLogDetector
 	private static final int CHAT_ONLY = 1;
 
 	private final Items items;
-	private final ClientReads game;
+	private final GameReads game;
 	private final ReportSender reports;
 
 	/**
@@ -75,7 +75,7 @@ public class CollectionLogDetector
 	private int completed = -1;
 	private boolean popupStarted;
 
-	public CollectionLogDetector(Items items, ClientReads game, ReportSender reports)
+	public CollectionLogDetector(Items items, GameReads game, ReportSender reports)
 	{
 		this.items = items;
 		this.game = game;

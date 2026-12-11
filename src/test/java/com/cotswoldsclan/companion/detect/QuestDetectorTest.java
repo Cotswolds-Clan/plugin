@@ -47,7 +47,7 @@ import org.junit.Test;
 public class QuestDetectorTest
 {
 	private final FakeSite site = new FakeSite();
-	private final FakeGameReads game = new FakeGameReads();
+	private final FakeGame game = new FakeGame();
 	private final QuestDetector detector = new QuestDetector(game, site.sender);
 
 	/** Dink's quest counts. */

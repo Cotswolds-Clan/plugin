@@ -92,11 +92,11 @@ public class KillCountDetector
 	@Subscribe
 	public void onChatMessage(ChatMessage event)
 	{
-		String message = ChatLines.gameMessage(event);
+		String message = ChatText.gameMessage(event);
 		if (message == null && event.getType() == ChatMessageType.FRIENDSCHATNOTIFICATION)
 		{
 			// The game gives a Chambers of Xeric raid's time here.
-			String notification = ChatLines.plain(event.getMessage());
+			String notification = ChatText.sanitize(event.getMessage());
 			message = notification.startsWith(RAID_COMPLETE) ? notification : null;
 		}
 		if (message != null)

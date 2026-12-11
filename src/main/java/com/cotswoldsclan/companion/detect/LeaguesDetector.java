@@ -42,11 +42,9 @@ import java.util.regex.Pattern;
 import javax.annotation.Nullable;
 import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
-import net.runelite.api.ChatMessageType;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameTick;
 import net.runelite.client.eventbus.Subscribe;
-import net.runelite.client.util.Text;
 
 /**
  * Sends a {@code leagues} report when the local player, on a Leagues world, completes a task that
@@ -99,14 +97,12 @@ public class LeaguesDetector
 	@Subscribe
 	public void onChatMessage(ChatMessage event)
 	{
-		// A game message from a plugin comes from "runelite".
-		String source = event.getName() != null && !event.getName().isEmpty() ? event.getName() : event.getSender();
-		if (event.getType() != ChatMessageType.GAMEMESSAGE || "runelite".equals(source) || !league.isLeague())
+		String message = ChatText.gameMessage(event);
+		if (message == null || !league.isLeague())
 		{
 			return;
 		}
 
-		String message = Text.removeTags(event.getMessage()).replace(' ', ' ').trim();
 		if (message.startsWith(AREA_PREFIX))
 		{
 			send(Data.area(message.substring(AREA_PREFIX.length(), message.length() - 1)));
