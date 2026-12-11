@@ -155,6 +155,21 @@ public class PetDetectorTest
 	}
 
 	@Test
+	public void theClanBroadcastNamesThePetOfAPlayerWithAHyphenOrUnderscore()
+	{
+		for (String name : new String[]{"Oak-Leaf", "Oak_Leaf 2", "Oak Leaf"})
+		{
+			game.playerName = name;
+			chat("You have a funny feeling like you're being followed.");
+			clan(String.format("[ClanName] %s has a funny feeling like he would have been followed: %s at 50 killcount.",
+				name.replace(' ', ' '), "TzRek-Jad"));
+			tick();
+		}
+
+		assertEquals(Collections.nCopies(3, new PetDetector.Data(ItemID.JAD_PET, "TzRek-Jad", false)), sent());
+	}
+
+	@Test
 	public void anotherPlayersBroadcastIsNotTheirs()
 	{
 		clan("[ClanName] Someone Else has a funny feeling like he would have been followed: TzRek-Jad at 50 killcount.");

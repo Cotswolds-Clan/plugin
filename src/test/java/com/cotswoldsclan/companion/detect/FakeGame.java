@@ -20,6 +20,7 @@ final class FakeGame implements ClientReads
 	final Map<Integer, String> varcStrings = new HashMap<>();
 	final Map<Integer, Map<Integer, Integer>> widgets = new HashMap<>();
 	final Map<String, Integer> npcs = new HashMap<>();
+	String playerName = PLAYER_NAME;
 
 	/** A widget showing these items, as id then quantity pairs. */
 	void widget(int componentId, int... idsAndQuantities)
@@ -35,7 +36,7 @@ final class FakeGame implements ClientReads
 	@Override
 	public String playerName()
 	{
-		return PLAYER_NAME;
+		return playerName;
 	}
 
 	@Override

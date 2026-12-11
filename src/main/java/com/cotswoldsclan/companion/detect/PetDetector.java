@@ -64,7 +64,8 @@ public class PetDetector
 
 	private static final Pattern PET =
 		Pattern.compile("You (?:have a funny feeling like you|feel something weird sneaking).*");
-	private static final Pattern CLAN = Pattern.compile("\\b(?<user>[\\w\\s]+) (?:has a funny feeling like .+ followed|"
+	/** A player's name has letters, digits, spaces, '-' and '_'; non-breaking spaces are plain ones by now. */
+	private static final Pattern CLAN = Pattern.compile("\\b(?<user>[\\w\\s-]+) (?:has a funny feeling like .+ followed|"
 		+ "feels something weird sneaking into .+ backpack|feels like .+ acquired something special): "
 		+ "(?:(?<pet>.+) at (?<milestone>.+)|(?<pet2>.+))");
 	private static final Pattern UNTRADEABLE = Pattern.compile("Untradeable drop: (.+)");
