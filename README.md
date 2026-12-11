@@ -6,3 +6,5 @@ The plugin talks to the clan's Site through the API described in [docs/api.md](d
 ## Credits
 
 The plugin's detection of drops and achievements is ported from [Dink](https://github.com/pajlads/DinkPlugin), © 2022 Jake Barter and pajlads, under the BSD 2-Clause licence. Every file that carries ported code keeps Dink's copyright and licence notice at its top, and names the Dink file it came from.
+
+Dink adapted its quest name parsing from [RuneLite](https://github.com/runelite/runelite/pull/11580), © 2016-2018 Adam and Lotto, under the BSD 2-Clause licence. `QuestNames` keeps that notice too.

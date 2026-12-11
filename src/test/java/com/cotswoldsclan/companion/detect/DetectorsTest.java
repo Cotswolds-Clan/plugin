@@ -6,6 +6,8 @@ import net.runelite.api.Experience;
 import net.runelite.api.Skill;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.StatChanged;
+import net.runelite.api.events.WidgetLoaded;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.client.eventbus.EventBus;
 import static org.junit.Assert.assertEquals;
 import org.junit.Test;
@@ -15,8 +17,9 @@ public class DetectorsTest
 {
 	private final FakeSite site = new FakeSite();
 	private final FakeSkills skills = new FakeSkills();
+	private final FakeGameReads game = new FakeGameReads();
 	private final EventBus bus = new EventBus();
-	private final Detectors detectors = new Detectors(skills, site.filter, site.sender);
+	private final Detectors detectors = new Detectors(skills, site.filter, site.sender, game);
 
 	@Test
 	public void registeredDetectorsReportWhatTheyHear()
@@ -24,10 +27,12 @@ public class DetectorsTest
 		detectors.register(bus);
 
 		logInAndLevelAttack();
+		completeQuest();
 
 		assertEquals(Collections.singletonList(new LevelDetector.Data("Attack", 100)), site.data("level"));
 		assertEquals(Collections.singletonList(new XpMilestoneDetector.Data("Attack", 15_000_000)),
 			site.data("xp_milestone"));
+		assertEquals(1, site.data("quest").size());
 	}
 
 	@Test
@@ -37,6 +42,7 @@ public class DetectorsTest
 		detectors.unregister(bus);
 
 		logInAndLevelAttack();
+		completeQuest();
 
 		assertEquals(Collections.emptyList(), site.reports);
 	}
@@ -50,5 +56,14 @@ public class DetectorsTest
 			bus.post(new GameTick());
 		}
 		bus.post(new StatChanged(Skill.ATTACK, 15_000_000, 99, 99));
+	}
+
+	private void completeQuest()
+	{
+		game.widgetText(InterfaceID.Questscroll.QUEST_TITLE, "You have completed Dragon Slayer II!");
+		WidgetLoaded loaded = new WidgetLoaded();
+		loaded.setGroupId(InterfaceID.QUESTSCROLL);
+		bus.post(loaded);
+		bus.post(new GameTick());
 	}
 }
