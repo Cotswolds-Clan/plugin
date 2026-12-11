@@ -15,10 +15,14 @@ public class Detectors
 {
 	private final List<Object> all;
 
-	public Detectors(PlayerSkills skills, ThresholdFilter filter, ReportSender reports)
+	public Detectors(PlayerSkills skills, ThresholdFilter filter, ReportSender reports, Items items, ClientReads game)
 	{
 		all = Arrays.asList(
-			new LevelDetector(skills, filter, reports)
+			new LevelDetector(skills, filter, reports),
+			new LootDetector(items, game, filter, reports),
+			new PetDetector(items, game, reports),
+			new CollectionLogDetector(items, game, reports),
+			new ClueDetector(items, game, filter, reports)
 		);
 	}
 
