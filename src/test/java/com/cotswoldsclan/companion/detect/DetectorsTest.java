@@ -2,8 +2,10 @@ package com.cotswoldsclan.companion.detect;
 
 import com.cotswoldsclan.companion.report.FakeSite;
 import java.util.Collections;
+import net.runelite.api.ChatMessageType;
 import net.runelite.api.Experience;
 import net.runelite.api.Skill;
+import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.StatChanged;
 import net.runelite.client.eventbus.EventBus;
@@ -16,7 +18,7 @@ public class DetectorsTest
 	private final FakeSite site = new FakeSite();
 	private final FakeSkills skills = new FakeSkills();
 	private final EventBus bus = new EventBus();
-	private final Detectors detectors = new Detectors(skills, site.filter, site.sender);
+	private final Detectors detectors = new Detectors(skills, new FakeCombatTaskPoints(), site.filter, site.sender);
 
 	@Test
 	public void registeredDetectorsReportWhatTheyHear()
@@ -37,6 +39,35 @@ public class DetectorsTest
 		logInAndLevelAttack();
 
 		assertEquals(Collections.emptyList(), site.reports);
+	}
+
+	@Test
+	public void registeredChatDetectorsReportWhatTheyHear()
+	{
+		detectors.register(bus);
+
+		killKingBlackDragonOnce();
+
+		assertEquals(Collections.singletonList(new KillCountDetector.Data("King Black Dragon", 1, null, null)),
+			site.data("kill_count"));
+	}
+
+	@Test
+	public void unregisteredChatDetectorsHearNothing()
+	{
+		detectors.register(bus);
+		detectors.unregister(bus);
+
+		killKingBlackDragonOnce();
+
+		assertEquals(Collections.emptyList(), site.reports);
+	}
+
+	private void killKingBlackDragonOnce()
+	{
+		bus.post(new ChatMessage(null, ChatMessageType.GAMEMESSAGE, "", "Your King Black Dragon kill count is: 1.",
+			null, 0));
+		bus.post(new GameTick());
 	}
 
 	private void logInAndLevelAttack()

@@ -15,10 +15,14 @@ public class Detectors
 {
 	private final List<Object> all;
 
-	public Detectors(PlayerSkills skills, ThresholdFilter filter, ReportSender reports)
+	public Detectors(PlayerSkills skills, CombatTaskPoints combatTaskPoints, ThresholdFilter filter,
+		ReportSender reports)
 	{
 		all = Arrays.asList(
-			new LevelDetector(skills, filter, reports)
+			new LevelDetector(skills, filter, reports),
+			new CombatAchievementDetector(combatTaskPoints, filter, reports),
+			new SlayerDetector(filter, reports),
+			new KillCountDetector(filter, reports)
 		);
 	}
 
