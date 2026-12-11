@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "loot_min_value": 300000,
+  "level_milestones": [50, 60, 70],
+  "level_every_from": 80,
+  "restricted_skills": {
+    "skiller": ["slayer"]
+  },
+  "restricted_level_milestones": [10, 20, 30, 40, 50, 55, 60, 65],
+  "restricted_level_every_from": 70,
+  "combat_level_milestones": [100, 110, 120, 126],
+  "xp_milestone_step": 1000000,
+  "kill_count_step": 100,
+  "slayer_task_step": 100,
+  "clue_always_tiers": ["elite", "master"],
+  "combat_task_tiers": ["hard", "elite", "master", "grandmaster"],
+  "diary_tiers": ["hard", "elite"],
+  "leagues_task_tiers": ["elite", "master"]
+}
