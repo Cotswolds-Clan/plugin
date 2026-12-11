@@ -59,6 +59,10 @@ tasks.register('run', JavaExec) {
 tasks.register('stub', JavaExec) {
 	classpath = sourceSets.test.runtimeClasspath
 	mainClass = 'com.cotswoldsclan.companion.stub.StubSite'
+	// ./gradlew stub -PlevelEveryFrom=1 makes every level clear the thresholds.
+	if (project.hasProperty('levelEveryFrom')) {
+		systemProperty 'stub.levelEveryFrom', project.property('levelEveryFrom')
+	}
 }
 
 tasks.register('shadowJar', Jar) {

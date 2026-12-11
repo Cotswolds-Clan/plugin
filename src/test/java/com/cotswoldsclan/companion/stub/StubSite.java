@@ -34,10 +34,14 @@ import java.util.concurrent.ThreadLocalRandom;
  * <p>To try the plugin's retries, make {@code POST /v1/reports} answer with a status:
  * {@code curl "localhost:8787/_stub/reports?status=503"} (or 400, 401, 429), and
  * {@code curl "localhost:8787/_stub/reports?status=0"} to accept them again.
+ *
+ * <p>To try level-ups without a level near a milestone, {@code ./gradlew stub -PlevelEveryFrom=1}
+ * serves thresholds that send every level. The plugin fetches them when the account links.
  */
 public final class StubSite
 {
 	static final int PORT = 8787;
+	static final String LEVEL_EVERY_FROM = "stub.levelEveryFrom";
 	static final int CONFIRM_AFTER_SECONDS = 15;
 	private static final Gson PRETTY = new GsonBuilder().setPrettyPrinting().create();
 
@@ -184,7 +188,16 @@ public final class StubSite
 			error(exchange, 401, "not_linked");
 			return;
 		}
+		String body = sample("thresholds.json");
 		String etag = "\"1\"";
+		String levelEveryFrom = System.getProperty(LEVEL_EVERY_FROM);
+		if (levelEveryFrom != null)
+		{
+			JsonObject thresholds = object(body);
+			thresholds.addProperty("level_every_from", Integer.parseInt(levelEveryFrom));
+			body = thresholds.toString();
+			etag = "\"stub-" + levelEveryFrom + "\"";
+		}
 		if (etag.equals(exchange.getRequestHeaders().getFirst("If-None-Match")))
 		{
 			System.out.println("  -> 304");
@@ -194,7 +207,7 @@ public final class StubSite
 			return;
 		}
 		exchange.getResponseHeaders().set("ETag", etag);
-		send(exchange, 200, sample("thresholds.json"));
+		send(exchange, 200, body);
 	}
 
 	private void report(HttpExchange exchange, String body) throws IOException
