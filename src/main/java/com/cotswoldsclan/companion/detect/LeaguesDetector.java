@@ -33,7 +33,9 @@ package com.cotswoldsclan.companion.detect;
 
 import com.cotswoldsclan.companion.report.ReportSender;
 import com.cotswoldsclan.companion.report.ThresholdFilter;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -42,6 +44,7 @@ import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.events.ChatMessage;
+import net.runelite.api.events.GameTick;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.util.Text;
 
@@ -83,6 +86,9 @@ public class LeaguesDetector
 	private final ThresholdFilter filter;
 	private final ReportSender reports;
 
+	/** Tasks completed this tick, sent once the game has sent the new points. */
+	private final List<Task> tasks = new ArrayList<>();
+
 	public LeaguesDetector(LeagueWorld league, ThresholdFilter filter, ReportSender reports)
 	{
 		this.league = league;
@@ -120,7 +126,8 @@ public class LeaguesDetector
 			Integer points = TASK_POINTS.get(tier);
 			if (points != null && filter.leaguesTask(tier))
 			{
-				send(Data.task(task.group("task"), tier, points, league.points()));
+				// The game may send the new total after the message: it is read on the next tick.
+				tasks.add(new Task(task.group("task"), tier, points));
 			}
 			return;
 		}
@@ -136,6 +143,27 @@ public class LeaguesDetector
 			}
 			send(Data.mastery(mastery.group("type"), tier));
 		}
+	}
+
+	@Subscribe
+	public void onGameTick(GameTick event)
+	{
+		if (tasks.isEmpty())
+		{
+			return;
+		}
+		// Tasks completed on one tick share the total, so each task's own is worked back from it.
+		int total = league.points();
+		for (Task task : tasks)
+		{
+			total -= task.points;
+		}
+		for (Task task : tasks)
+		{
+			total += task.points;
+			send(Data.task(task.name, task.tier, task.points, total));
+		}
+		tasks.clear();
 	}
 
 	@Nullable
@@ -157,6 +185,14 @@ public class LeaguesDetector
 	{
 		log.debug("Leagues {}: {}", data.getType(), data.getName());
 		reports.send(KIND, data);
+	}
+
+	@Value
+	private static class Task
+	{
+		String name;
+		String tier;
+		int points;
 	}
 
 	/** The {@code data} of a {@code leagues} report, as docs/api.md gives it. Null fields are left out. */

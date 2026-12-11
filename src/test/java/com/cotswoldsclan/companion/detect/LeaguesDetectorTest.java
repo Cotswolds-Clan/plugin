@@ -37,6 +37,7 @@ import java.util.Collections;
 import java.util.List;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.events.ChatMessage;
+import net.runelite.api.events.GameTick;
 import static org.junit.Assert.assertEquals;
 import org.junit.Test;
 
@@ -105,6 +106,19 @@ public class LeaguesDetectorTest
 	}
 
 	@Test
+	public void aTasksTotalIsReadOnTheNextTickOnceTheGameHasSentIt()
+	{
+		league.points = 2520 - 200;
+
+		detector.onChatMessage(new ChatMessage(null, ChatMessageType.GAMEMESSAGE, "",
+			"Congratulations, you've completed an elite task: The Frozen Door.", null, 0));
+		league.points = 2520;
+		detector.onGameTick(new GameTick());
+
+		assertEquals(sent(LeaguesDetector.Data.task("The Frozen Door", "elite", 200, 2520)), sent());
+	}
+
+	@Test
 	public void theDataIsTheGoldenSamples()
 	{
 		league.points = 2520;
@@ -164,9 +178,11 @@ public class LeaguesDetectorTest
 		assertEquals(Collections.emptyList(), site.reports);
 	}
 
+	/** The game's message, then the tick on which a task's total is read. */
 	private void message(String message)
 	{
 		detector.onChatMessage(new ChatMessage(null, ChatMessageType.GAMEMESSAGE, "", message, null, 0));
+		detector.onGameTick(new GameTick());
 	}
 
 	private List<Object> sent()
