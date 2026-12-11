@@ -5,7 +5,7 @@ Sourced from [Jagex's Third-Party Client Guidelines](https://secure.runescape.co
 
 **If your plugin does any of the things listed below, it will be rejected.**
 
-Last checked against the wiki page on 2026-12-10 (wiki commit `1438698`). The wiki changes often: re-check it before submitting.
+Last checked against the wiki page on 2026-12-11 (wiki commit `03ce272`; the page is unchanged since `1438698`). The wiki changes often: re-check it before submitting.
 
 ## Forbidden Language Features
 
