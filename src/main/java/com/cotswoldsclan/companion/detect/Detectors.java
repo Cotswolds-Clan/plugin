@@ -20,6 +20,8 @@ public class Detectors
 		ClientReads clientReads)
 	{
 		all = Arrays.asList(
+			// The items' name index is built on game ticks.
+			items,
 			new LevelDetector(skills, filter, reports),
 			new CombatAchievementDetector(combatTaskPoints, filter, reports),
 			new SlayerDetector(filter, reports),

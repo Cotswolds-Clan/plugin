@@ -32,36 +32,52 @@
  */
 package com.cotswoldsclan.companion.detect;
 
-import java.util.HashMap;
-import java.util.Map;
 import javax.annotation.Nullable;
-import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.Item;
 import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
+import net.runelite.api.events.GameTick;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.game.ItemManager;
 import net.runelite.http.api.item.ItemPrice;
 
-/** {@link Items} from the client's cache and RuneLite's prices. Runs on the client thread. */
-@Slf4j
-final class ClientItems implements Items
+/**
+ * {@link Items} from the client's cache and RuneLite's prices. Registered on the event bus with the
+ * detectors, to build its name index on game ticks. Runs on the client thread.
+ */
+public final class ClientItems implements Items
 {
 	private static final int[] CARRIED = {InventoryID.INV, InventoryID.WORN};
 
 	private final Client client;
 	private final ItemManager itemManager;
 
-	/** Every unnoted item's id by its name, made on the first lookup that needs it. */
-	@Nullable
-	private Map<String, Integer> idsByName;
+	/** Every unnoted item's id by its name, built a slice per tick after login. */
+	private final ItemNameIndex idsByName;
 
 	ClientItems(Client client, ItemManager itemManager)
 	{
 		this.client = client;
 		this.itemManager = itemManager;
+		idsByName = new ItemNameIndex(new ItemNameIndex.Cache()
+		{
+			@Override
+			public int itemCount()
+			{
+				return client.getItemCount();
+			}
+
+			@Override
+			@Nullable
+			public String unnotedName(int id)
+			{
+				ItemComposition item = itemManager.getItemComposition(id);
+				return item.getNote() == -1 && item.getPlaceholderTemplateId() == -1 ? item.getMembersName() : null;
+			}
+		});
 	}
 
 	@Override
@@ -140,26 +156,12 @@ final class ClientItems implements Items
 
 		// Then every item in the client's cache, for untradeables. Dink fetches RuneLite's item names
 		// over the network instead; the cache has the same names without a request.
-		return idsByName().get(name);
+		return idsByName.idNamed(name);
 	}
 
-	private Map<String, Integer> idsByName()
+	@Subscribe
+	public void onGameTick(GameTick event)
 	{
-		if (idsByName == null)
-		{
-			Map<String, Integer> ids = new HashMap<>();
-			for (int id = 0, n = client.getItemCount(); id < n; id++)
-			{
-				ItemComposition item = itemManager.getItemComposition(id);
-				if (item.getNote() == -1 && item.getPlaceholderTemplateId() == -1)
-				{
-					// The earliest id wins when items share a name, as in Dink.
-					ids.putIfAbsent(item.getMembersName(), id);
-				}
-			}
-			log.debug("Indexed {} item names", ids.size());
-			idsByName = ids;
-		}
-		return idsByName;
+		idsByName.step();
 	}
 }
