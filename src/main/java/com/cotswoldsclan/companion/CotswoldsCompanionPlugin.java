@@ -105,6 +105,11 @@ public class CotswoldsCompanionPlugin extends Plugin
 				// Logged in linked, or just linked. Off this thread: the link's lock is held here.
 				schedule(Duration.ZERO, () ->
 				{
+					if (link.token() == null)
+					{
+						// Logged out or unlinked before this ran: stop() has already been called.
+						return;
+					}
 					reports.resume();
 					thresholds.start();
 				});

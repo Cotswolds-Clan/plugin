@@ -203,6 +203,22 @@ public class ReportSenderTest
 	}
 
 	@Test
+	public void reportsQueuedBeforeAnotherRequestUnlinkedAreNotSentAfterRelinking()
+	{
+		link.linked(OAK, "old token");
+		api.gateOpen = false;
+		sender.send("loot", "queued");
+
+		// The threshold fetch got the 401, then the Member linked again.
+		link.unauthorized();
+		link.linked(OAK, "new token");
+		api.gateOpen = true;
+		sender.resume();
+
+		assertTrue(api.sent.isEmpty());
+	}
+
+	@Test
 	public void keepsAtMostTwoHundredReportsAndDropsTheOldest()
 	{
 		link.linked(OAK, "token");

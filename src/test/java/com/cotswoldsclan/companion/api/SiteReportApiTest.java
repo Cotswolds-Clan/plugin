@@ -86,6 +86,7 @@ public class SiteReportApiTest
 	{
 		String error = SiteLinkApiTest.sample("error.json");
 		assertEquals(SiteReply.rejected(), sendReply(400, error, null));
+		assertEquals(SiteReply.rejected(), sendReply(404, error, null));
 		assertEquals(SiteReply.notLinked(), sendReply(401, error, null));
 		assertEquals(SiteReply.rateLimited(java.time.Duration.ofSeconds(12)), sendReply(429, error, "12"));
 		assertEquals(SiteReply.failed(), sendReply(502, "", null));

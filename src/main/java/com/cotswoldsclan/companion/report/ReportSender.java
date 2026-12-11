@@ -67,13 +67,14 @@ public class ReportSender
 	public synchronized void send(String kind, Object data)
 	{
 		LinkAccount account = link.account();
-		if (account == null || link.token() == null)
+		String token = link.token();
+		if (account == null || token == null)
 		{
 			log.debug("Not linked: dropping a {} report", kind);
 			return;
 		}
 
-		queue.addLast(new Queued(account.getHash(),
+		queue.addLast(new Queued(token,
 			new Report(ids.get().toString(), kind, clock.instant(), account.getType(), data)));
 		if (queue.size() > MAX_QUEUED)
 		{
@@ -116,9 +117,9 @@ public class ReportSender
 			}
 
 			Queued head = queue.peekFirst();
-			if (head.accountHash != account.getHash())
+			if (!head.token.equals(token))
 			{
-				// Made by another account, which may never log in again: never send it with this token.
+				// Made by another account, or before this one's token was revoked: drop it, as a 401 would.
 				queue.removeFirst();
 				continue;
 			}
@@ -199,15 +200,15 @@ public class ReportSender
 		}
 	}
 
-	/** A report waiting for the Site, with the account that made it. Compared by identity. */
+	/** A report waiting for the Site, with the token it was made under. Compared by identity. */
 	private static final class Queued
 	{
-		final long accountHash;
+		final String token;
 		final Report report;
 
-		Queued(long accountHash, Report report)
+		Queued(String token, Report report)
 		{
-			this.accountHash = accountHash;
+			this.token = token;
 			this.report = report;
 		}
 	}
