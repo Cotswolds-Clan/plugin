@@ -18,7 +18,8 @@ public class Detectors
 	public Detectors(PlayerSkills skills, ThresholdFilter filter, ReportSender reports)
 	{
 		all = Arrays.asList(
-			new LevelDetector(skills, filter, reports)
+			new LevelDetector(skills, filter, reports),
+			new XpMilestoneDetector(filter, reports)
 		);
 	}
 

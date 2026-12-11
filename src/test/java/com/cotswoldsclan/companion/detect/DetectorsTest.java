@@ -26,6 +26,8 @@ public class DetectorsTest
 		logInAndLevelAttack();
 
 		assertEquals(Collections.singletonList(new LevelDetector.Data("Attack", 100)), site.data("level"));
+		assertEquals(Collections.singletonList(new XpMilestoneDetector.Data("Attack", 15_000_000)),
+			site.data("xp_milestone"));
 	}
 
 	@Test
