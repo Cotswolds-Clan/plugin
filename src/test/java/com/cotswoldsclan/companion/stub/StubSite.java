@@ -2,6 +2,7 @@ package com.cotswoldsclan.companion.stub;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -36,12 +37,17 @@ import java.util.concurrent.ThreadLocalRandom;
  * {@code curl "localhost:8787/_stub/reports?status=0"} to accept them again.
  *
  * <p>To try level-ups without a level near a milestone, {@code ./gradlew stub -PlevelEveryFrom=1}
- * serves thresholds that send every level. The plugin fetches them when the account links.
+ * serves thresholds that send every level. {@code ./gradlew stub -PlowThresholds} serves
+ * thresholds that almost everything clears: loot worth 1 gp, every kill count and Slayer task, every
+ * tier, and an XP milestone every {@value #LOW_XP_STEP} XP. The plugin fetches them when the
+ * account links, and again hourly.
  */
 public final class StubSite
 {
 	static final int PORT = 8787;
 	static final String LEVEL_EVERY_FROM = "stub.levelEveryFrom";
+	static final String LOW_THRESHOLDS = "stub.lowThresholds";
+	static final int LOW_XP_STEP = 100_000;
 	static final int CONFIRM_AFTER_SECONDS = 15;
 	private static final Gson PRETTY = new GsonBuilder().setPrettyPrinting().create();
 
@@ -191,12 +197,20 @@ public final class StubSite
 		String body = sample("thresholds.json");
 		String etag = "\"1\"";
 		String levelEveryFrom = System.getProperty(LEVEL_EVERY_FROM);
-		if (levelEveryFrom != null)
+		boolean low = System.getProperty(LOW_THRESHOLDS) != null;
+		if (levelEveryFrom != null || low)
 		{
 			JsonObject thresholds = object(body);
-			thresholds.addProperty("level_every_from", Integer.parseInt(levelEveryFrom));
+			if (low)
+			{
+				lower(thresholds);
+			}
+			if (levelEveryFrom != null)
+			{
+				thresholds.addProperty("level_every_from", Integer.parseInt(levelEveryFrom));
+			}
 			body = thresholds.toString();
-			etag = "\"stub-" + levelEveryFrom + "\"";
+			etag = "\"stub-" + (low ? "low-" : "") + levelEveryFrom + "\"";
 		}
 		if (etag.equals(exchange.getRequestHeaders().getFirst("If-None-Match")))
 		{
@@ -208,6 +222,37 @@ public final class StubSite
 		}
 		exchange.getResponseHeaders().set("ETag", etag);
 		send(exchange, 200, body);
+	}
+
+	/** Thresholds that almost every report clears, for trying each detector in game. */
+	private static void lower(JsonObject thresholds)
+	{
+		thresholds.addProperty("loot_min_value", 1);
+		thresholds.addProperty("level_every_from", 1);
+		thresholds.addProperty("restricted_level_every_from", 1);
+		JsonArray combatLevels = new JsonArray();
+		for (int level = 4; level <= 126; level++)
+		{
+			combatLevels.add(level);
+		}
+		thresholds.add("combat_level_milestones", combatLevels);
+		thresholds.addProperty("xp_milestone_step", LOW_XP_STEP);
+		thresholds.addProperty("kill_count_step", 1);
+		thresholds.addProperty("slayer_task_step", 1);
+		thresholds.add("clue_always_tiers", tiers("beginner", "easy", "medium", "hard", "elite", "master"));
+		thresholds.add("combat_task_tiers", tiers("easy", "medium", "hard", "elite", "master", "grandmaster"));
+		thresholds.add("diary_tiers", tiers("easy", "medium", "hard", "elite"));
+		thresholds.add("leagues_task_tiers", tiers("easy", "medium", "hard", "elite", "master"));
+	}
+
+	private static JsonArray tiers(String... tiers)
+	{
+		JsonArray array = new JsonArray();
+		for (String tier : tiers)
+		{
+			array.add(tier);
+		}
+		return array;
 	}
 
 	private void report(HttpExchange exchange, String body) throws IOException

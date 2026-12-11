@@ -63,6 +63,10 @@ tasks.register('stub', JavaExec) {
 	if (project.hasProperty('levelEveryFrom')) {
 		systemProperty 'stub.levelEveryFrom', project.property('levelEveryFrom')
 	}
+	// ./gradlew stub -PlowThresholds makes almost every report clear the thresholds.
+	if (project.hasProperty('lowThresholds')) {
+		systemProperty 'stub.lowThresholds', 'true'
+	}
 }
 
 tasks.register('shadowJar', Jar) {
