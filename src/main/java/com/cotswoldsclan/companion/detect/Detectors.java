@@ -16,7 +16,7 @@ public class Detectors
 	private final List<Object> all;
 
 	public Detectors(PlayerSkills skills, CombatTaskPoints combatTaskPoints, ThresholdFilter filter,
-		ReportSender reports, GameReads game)
+		ReportSender reports, GameReads game, PlayerVars vars, PvpWorld pvp, LeagueWorld league)
 	{
 		all = Arrays.asList(
 			new LevelDetector(skills, filter, reports),
@@ -26,7 +26,10 @@ public class Detectors
 			new XpMilestoneDetector(filter, reports),
 			new QuestDetector(game, reports),
 			new SpeedrunDetector(game, reports),
-			new DiaryDetector(game, filter, reports)
+			new DiaryDetector(game, filter, reports),
+			new PlayerKillDetector(pvp, reports),
+			new ToaUniqueDetector(vars, reports),
+			new LeaguesDetector(league, filter, reports)
 		);
 	}
 
