@@ -3,6 +3,8 @@ package com.cotswoldsclan.companion.detect;
 import com.cotswoldsclan.companion.report.FakeSite;
 import java.util.Collections;
 import java.util.List;
+import net.runelite.api.GameState;
+import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.VarbitChanged;
 import net.runelite.api.events.WallObjectSpawned;
@@ -81,6 +83,53 @@ public class ToaUniqueDetectorTest
 		vaultLoads();
 
 		assertEquals(1, sent().size());
+	}
+
+	@Test
+	public void aPartyMemberWhoLeavesIsNotCounted()
+	{
+		vars.set(VarbitID.TOA_CLIENT_P2, 0);
+		varbit(VarbitID.TOA_CLIENT_P2, 0);
+		tick();
+
+		varbit(VarbitID.TOA_VAULT_SARCOPHAGUS, 1);
+		vaultLoads();
+
+		assertEquals(Collections.singletonList(new ToaUniqueDetector.Data(350, 30_000, 2)), sent());
+	}
+
+	@Test
+	public void aNewRaidDoesNotKeepTheLastRaidsLevelOrPoints()
+	{
+		// The party leaves ToA: every member's varbit goes to 0.
+		for (int varbit : new int[]{VarbitID.TOA_CLIENT_P0, VarbitID.TOA_CLIENT_P1, VarbitID.TOA_CLIENT_P2})
+		{
+			vars.set(varbit, 0);
+			varbit(varbit, 0);
+		}
+		tick();
+
+		// A solo entry mode raid: raid level 0.
+		varbit(VarbitID.TOA_CLIENT_RAID_LEVEL, 0);
+		partyMember(VarbitID.TOA_CLIENT_P0);
+		tick();
+		varbit(VarbitID.TOA_VAULT_SARCOPHAGUS, 1);
+		vaultLoads();
+
+		assertEquals(Collections.singletonList(new ToaUniqueDetector.Data(0, 0, 1)), sent());
+	}
+
+	@Test
+	public void loggingOutForgetsTheRaid()
+	{
+		GameStateChanged logout = new GameStateChanged();
+		logout.setGameState(GameState.LOGIN_SCREEN);
+		detector.onGameStateChanged(logout);
+
+		varbit(VarbitID.TOA_VAULT_SARCOPHAGUS, 1);
+		vaultLoads();
+
+		assertEquals(Collections.singletonList(new ToaUniqueDetector.Data(0, 0, 0)), sent());
 	}
 
 	@Test

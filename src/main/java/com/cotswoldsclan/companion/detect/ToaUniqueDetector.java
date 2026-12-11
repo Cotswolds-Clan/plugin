@@ -34,6 +34,8 @@ package com.cotswoldsclan.companion.detect;
 import com.cotswoldsclan.companion.report.ReportSender;
 import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.GameState;
+import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.VarbitChanged;
 import net.runelite.api.events.WallObjectSpawned;
@@ -95,6 +97,12 @@ public class ToaUniqueDetector
 			purple = value % 2 == 1;
 		}
 
+		if (varbit >= PARTY_VARBITS[0] && varbit <= PARTY_VARBITS[PARTY_VARBITS.length - 1])
+		{
+			// A member leaving sets theirs to 0, which needs a recount too.
+			countParty = true;
+			return;
+		}
 		if (value <= 0)
 		{
 			return;
@@ -107,13 +115,24 @@ public class ToaUniqueDetector
 		{
 			partyScore = value;
 		}
-		else if (varbit >= PARTY_VARBITS[0] && varbit <= PARTY_VARBITS[PARTY_VARBITS.length - 1])
-		{
-			countParty = true;
-		}
 		else if (varbit == VarbitID.RAIDS_CLIENT_PARTYSIZE)
 		{
 			teamSize = value;
+		}
+	}
+
+	@Subscribe
+	public void onGameStateChanged(GameStateChanged event)
+	{
+		if (event.getGameState() == GameState.LOGIN_SCREEN || event.getGameState() == GameState.HOPPING)
+		{
+			// Out of ToA.
+			raidLevel = 0;
+			partyScore = 0;
+			teamSize = 0;
+			countParty = false;
+			purple = false;
+			vaultLoaded = false;
 		}
 	}
 
@@ -138,9 +157,13 @@ public class ToaUniqueDetector
 			{
 				size += Math.min(vars.varbit(varbit), 1);
 			}
-			if (size >= 1)
+			teamSize = size;
+			if (size == 0)
 			{
-				teamSize = size;
+				// The party is gone, so the player has left ToA: the next raid starts afresh.
+				log.debug("Left the ToA party");
+				raidLevel = 0;
+				partyScore = 0;
 			}
 		}
 
