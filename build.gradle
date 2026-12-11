@@ -34,6 +34,15 @@ tasks.withType(JavaCompile).configureEach {
 	options.release.set(11)
 }
 
+// One line per run, so a passing `./gradlew test -q` still says how many tests ran.
+test {
+	afterSuite { suite, result ->
+		if (suite.parent == null) {
+			println "Tests: ${result.testCount} run, ${result.failedTestCount} failed, ${result.skippedTestCount} skipped"
+		}
+	}
+}
+
 tasks.register('run', JavaExec) {
 	classpath = sourceSets.test.runtimeClasspath
 	mainClass = pluginMainClass
