@@ -2,6 +2,8 @@ package com.cotswoldsclan.companion;
 
 import com.cotswoldsclan.companion.api.SiteLinkApi;
 import com.cotswoldsclan.companion.api.SiteReportApi;
+import com.cotswoldsclan.companion.detect.Detectors;
+import com.cotswoldsclan.companion.detect.PlayerSkills;
 import com.cotswoldsclan.companion.link.LinkAccount;
 import com.cotswoldsclan.companion.link.LinkView;
 import com.cotswoldsclan.companion.link.PluginLink;
@@ -87,6 +89,7 @@ public class CotswoldsCompanionPlugin extends Plugin
 	/** Every detector sends its reports through this. */
 	private ReportSender reports;
 	private ThresholdFetcher thresholds;
+	private Detectors detectors;
 	/** The RuneScape profile the running link session saves to. */
 	@Nullable
 	private String linkProfile;
@@ -117,6 +120,8 @@ public class CotswoldsCompanionPlugin extends Plugin
 		});
 		reports = new ReportSender(reportApi, link, this::schedule, Clock.systemUTC(), random, UUID::randomUUID);
 		thresholds = new ThresholdFetcher(reportApi, link, this::schedule, thresholdFilter);
+		detectors = new Detectors(PlayerSkills.of(client), thresholdFilter, reports);
+		detectors.register(eventBus);
 
 		BufferedImage icon = ImageUtil.loadImageResource(getClass(), "icon.png");
 		navigationButton = NavigationButton.builder()
@@ -153,6 +158,8 @@ public class CotswoldsCompanionPlugin extends Plugin
 		clanGate.stop();
 		gateListener = null;
 
+		detectors.unregister(eventBus);
+		detectors = null;
 		link.end();
 		reports.stop();
 		thresholds.stop();

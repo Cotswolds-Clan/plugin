@@ -17,7 +17,7 @@ import javax.inject.Singleton;
 @Singleton
 public class ThresholdFilter
 {
-	static final String COMBAT = "Combat";
+	public static final String COMBAT = "Combat";
 
 	private volatile Thresholds thresholds = Thresholds.defaults();
 
