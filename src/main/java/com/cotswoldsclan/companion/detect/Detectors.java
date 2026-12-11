@@ -20,7 +20,8 @@ public class Detectors
 	{
 		all = Arrays.asList(
 			new LevelDetector(skills, filter, reports),
-			new CombatAchievementDetector(combatTaskPoints, filter, reports)
+			new CombatAchievementDetector(combatTaskPoints, filter, reports),
+			new SlayerDetector(filter, reports)
 		);
 	}
 
