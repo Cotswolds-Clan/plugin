@@ -1,5 +1,9 @@
 # RuneLite Plugin Development — Agent Guidelines
 
+## Banned APIs
+
+`ForbiddenApiTest` fails `./gradlew test` (and CI) on every API and file the Hub bans outright, such as `Thread.sleep`, reflection, `new Gson()` or `execute()` on OkHttp, and names the fix. When a new ban is mechanical, add a rule to `ForbiddenApis` rather than a line here.
+
 ## Logging
 
 - Use `log.debug()` for developer/diagnostic logging.
@@ -7,13 +11,11 @@
 
 ## Threading & Concurrency
 
-- Never use `Thread.sleep()`.
-- Never block on `shutDown()` or `startUp()` — don't call `executor.awaitTermination()` in shutdown, just use `shutdownNow()`.
+- Keep `startUp()` and `shutDown()` non-blocking: stop executors with `shutdownNow()`.
 - Never do blocking network IO or disk IO on the client thread. The OkHttp thread pool can be used for blocking network requests.
   If you need to call back into `client` from the okhttp threadpool, such as from the response queued with `enqueue()`, use `clientThread.invoke()`
 - Explicitly cancel scheduled tasks (e.g. `ScheduledFuture`) on shutdown, in addition to shutting down the executor.
 - For batching async work, use `CompletableFuture.allOf()` — not `CountDownLatch`.
-- If you must use `Process.waitFor()`, always pass a reasonable timeout.
 
 ## Performance
 
@@ -23,21 +25,17 @@
 ## API Usage
 
 - Use `net.runelite.api.gameval` package constants — `ItemID`, `InterfaceID`, `ObjectID`, etc. Never hardcode magic numbers when gameval constants can be used instead.
-- Use `LinkBrowser` to open URLs, not `java.awt.Desktop`
 - When looking up Widgets, pass the component ID from gamevals (eg `client.getWidget(InterfaceID.DomEndLevelUi.LOOT_VALUE)`) - do not manually combine interface + component child IDs.
-- Use of Java reflection is forbidden.
 
 ## HTTP & JSON
 
-- Use OkHttp for all HTTP requests. `@Inject OkHttpClient` to get the HTTP client. Do not use `HttpURLConnection`, `java.net.http.HttpClient`, or Apache HttpClient.
-- Use `@Inject Gson` to get a Gson instead, never create your own from scratch. You can use `.newBuilder()` to create one derived from the base `Gson.`
+- `@Inject OkHttpClient` for all HTTP requests, sent with `enqueue()`.
+- `@Inject Gson`; derive variants with `.newBuilder()`.
 - Do not add transitive dependencies from `runelite-client` directly to `build.gradle`, such as gson, guice, or okhttp.
-- Never execute okhttp calls on the client thread. Prefer using `enqueue()` which places the request on the okhttp threadpool.
 
 ## File I/O
 
 - All file i/o must go through the Filepath utility. Use of Filepath requires setting PluginDescriptor `internalName` to the internal name of the plugin.
-- Use `Filepath.Chooser` instead of `JFileChooser`
 - To migrate a legacy plugin data folder from .runelite automatically, set PluginDescriptor `legacyDataDirectory` to the name of the legacy folder.
 
 ## Config
@@ -54,7 +52,6 @@
 ## Plugin Setup & Packaging
 
 - Rename everything from the template. Do not leave `com.example`, `ExamplePlugin`, `ExampleConfig`, or `example` as the config group. Rename the package path, class names, config group, `build.gradle` group, `settings.gradle` project name, and `runelite-plugin.properties`.
-- Do not include a `META-INF/services/net.runelite.client.plugins.Plugin` file.
 - Do not commit build artifacts — no `.class` files, `out/` directories, or `.tmp` directories.
 - `build.gradle` must target Java 11** and match the structure of the example-plugin template.
 - Retain a permissive license, such as BSD-2.
@@ -76,7 +73,7 @@ You cannot verify plugin behavior yourself. Even if you have screen-capture or c
 
 After completing a task, do not declare it done. Instead:
 
-1. Offer to launch RuneLite for the user by running `./gradlew run` from the plugin's root directory.
+1. Offer to launch RuneLite for the user. Until the Site is live, start the stub Site in the background with `./gradlew stub`, then run `./gradlew run -PsiteUrl=http://localhost:8787`; `StubSite`'s Javadoc covers linking and making reports fail. Once the Site is live, plain `./gradlew run`.
 2. Instruct the user to follow the "Using Jagex Accounts" instructions found at https://github.com/runelite/runelite/wiki/Using-Jagex-Accounts to login to the development client.
 3. Tell the user *what to test* — the specific behavior you changed, the golden path, and any edge cases worth exercising.
 4. Wait for the user to confirm the feature works in-game before considering the task complete. A clean JVM start is not a passing test.
@@ -114,20 +111,9 @@ Last checked against the wiki page on 2026-12-10 (wiki commit `1438698`). The wi
 
 ## Forbidden Language Features
 
-- All code must be Java 11 compatible, and written in Java (no Kotlin, Scala or other JVM languages)
-- No use of reflection
-- No use of JNI or JNA
-- No direct access to native memory access via Unsafe or LWJGL
-- No executing external processes, including with Process or ProcessBuilder
-- No downloading or dynamic loading of code, including classloading
-- No runtime generation of code
-- No use of Java (de)serialization
-- No `System.getenv`
-- No `java.lang.Runtime` or `java.lang.management`
-- No `java.awt.Robot` or `java.awt.KeyboardFocusManager`
-- No `Thread.interrupt` (and no `Thread.sleep`, see Threading above)
-- No `Desktop.open`, `Desktop.browse` or `LinkBrowser.open` (`LinkBrowser.browse` is allowed)
-- No `net.runelite` package for the plugin's own code
+Java 11 only. `ForbiddenApiTest` checks the banned APIs (see **Banned APIs** at the top). It can't see these, so they are left to review:
+
+- No downloading code or generating code at runtime
 - No minified or obfuscated code
 
 ## Sensitive & Restricted APIs
@@ -137,8 +123,6 @@ Allowed, but they trigger extra manual review whenever code touching them change
 - Network IO
 - `Client.menuAction`: only one use is accepted, fetching collection log data: `client.menuAction(-1, InterfaceID.Collection.SEARCH_TOGGLE, MenuAction.CC_OP, 1, -1, "Search", null)`. It must run only when the user does it themselves (e.g. clicks a button), never automatically.
 - `Client.runScript` (scripts that send server actions throw by default)
-
-Avoid entirely; any use forces a manual review: `Client.hopToWorld`, `Filepath.Unchecked`, `ScriptEventBuilder.setCanSendPackets`.
 
 ## Boss & Combat Restrictions
 
