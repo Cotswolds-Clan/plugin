@@ -1,5 +1,12 @@
 # RuneLite Plugin Development — Agent Guidelines
 
+## Pull requests
+
+- Start each new task on a feature branch from the latest `origin/master`. Never commit or push directly to `master`.
+- Keep follow-up changes on the same feature branch. If it’s unclear whether a request belongs to the current branch, ask before committing.
+- When asked to “commit and push”, push the feature branch to GitHub, open a pull request against `master` (or update the existing one), and share the PR link with the user.
+- Leave the PR open for review. Only merge or enable auto-merge when the user explicitly requests it.
+
 ## Banned APIs
 
 `ForbiddenApiTest` fails `./gradlew test` (and CI) on every API and file the Hub bans outright, such as `Thread.sleep`, reflection, `new Gson()` or `execute()` on OkHttp, and names the fix. When a new ban is mechanical, add a rule to `ForbiddenApis` rather than a line here.
