@@ -1,6 +1,8 @@
 # Cotswolds Companion
 Posts your drops and achievements to the Cotswolds clan Discord, replacing Dink.
 
+Cotswolds is a UK-Based social Old School RuneScape clan welcoming players aged 18 and over worldwide. We chat in English and run events on UK time.
+
 The plugin talks to the clan's Site through the API described in [docs/api.md](docs/api.md).
 
 ## Credits
