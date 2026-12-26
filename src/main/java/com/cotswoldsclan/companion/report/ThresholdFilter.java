@@ -10,9 +10,8 @@ import javax.inject.Singleton;
  *
  * <p>It is never stricter than the Site: it holds back only what the Site would certainly Skip,
  * and the Site always makes the final call. Kinds without thresholds ({@code pet},
- * {@code collection_log}, {@code quest}, {@code speedrun}, {@code player_kill},
- * {@code toa_unique}, and Leagues areas, relics and masteries) always clear, so they have no
- * method here. Safe to call from any thread.
+ * {@code collection_log}, {@code quest}, {@code speedrun}, {@code toa_unique}, and Leagues areas,
+ * relics and masteries) always clear, so they have no method here. Safe to call from any thread.
  */
 @Singleton
 public class ThresholdFilter

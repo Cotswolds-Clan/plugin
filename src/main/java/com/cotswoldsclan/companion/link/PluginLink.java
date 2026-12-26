@@ -16,6 +16,8 @@ import lombok.extern.slf4j.Slf4j;
  * {@link #end} when it leaves (logout, leaving the clan, shutdown). Ending cancels any
  * scheduled poll, and replies that arrive after it are ignored. All methods are safe to call
  * from any thread.
+ *
+ * <p>Nothing about an unlinked account is sent until its Member clicks Link.
  */
 @Slf4j
 public class PluginLink implements LinkSession
@@ -69,13 +71,9 @@ public class PluginLink implements LinkSession
 		{
 			showLinked();
 		}
-		else if (store.stoppedAsking())
-		{
-			show(LinkView.of(LinkView.Phase.UNLINKED));
-		}
 		else
 		{
-			requestCode();
+			show(LinkView.of(LinkView.Phase.UNLINKED));
 		}
 	}
 
@@ -122,7 +120,7 @@ public class PluginLink implements LinkSession
 		}
 		attempt++;
 		store.clearToken();
-		stopAsking(LinkView.of(LinkView.Phase.UNLINKED));
+		endUnlinked(LinkView.of(LinkView.Phase.UNLINKED));
 	}
 
 	/** The token to send with reports, or null while not linked. */
@@ -225,7 +223,7 @@ public class PluginLink implements LinkSession
 		next = null;
 		if (!clock.instant().isBefore(expiresAt))
 		{
-			stopAsking(LinkView.of(LinkView.Phase.EXPIRED));
+			endUnlinked(LinkView.of(LinkView.Phase.EXPIRED));
 			return;
 		}
 		api.poll(pendingToken, account.getName(), reply -> onStatus(mine, reply));
@@ -251,7 +249,7 @@ public class PluginLink implements LinkSession
 				return;
 			case NOT_LINKED:
 				// The Site no longer knows this token, so the code can't be confirmed any more.
-				stopAsking(LinkView.of(LinkView.Phase.UNLINKED));
+				endUnlinked(LinkView.of(LinkView.Phase.UNLINKED));
 				return;
 			default:
 				log.debug("Link poll not accepted: {}", reply.getOutcome());
@@ -264,18 +262,17 @@ public class PluginLink implements LinkSession
 		{
 			case LinkStatus.LINKED:
 				store.saveToken(pendingToken);
-				store.setStoppedAsking(false);
 				clearPending();
 				showLinked();
 				break;
 			case LinkStatus.DECLINED:
-				stopAsking(LinkView.of(LinkView.Phase.DECLINED));
+				endUnlinked(LinkView.of(LinkView.Phase.DECLINED));
 				break;
 			case LinkStatus.REFUSED:
-				stopAsking(new LinkView(LinkView.Phase.REFUSED, null, null, null, status.getReason()));
+				endUnlinked(new LinkView(LinkView.Phase.REFUSED, null, null, null, status.getReason()));
 				break;
 			case LinkStatus.EXPIRED:
-				stopAsking(LinkView.of(LinkView.Phase.EXPIRED));
+				endUnlinked(LinkView.of(LinkView.Phase.EXPIRED));
 				break;
 			default:
 				show(new LinkView(LinkView.Phase.CODE, code, status.getHint(), null, null));
@@ -284,11 +281,10 @@ public class PluginLink implements LinkSession
 	}
 
 	/** The link ended without linking: throw the token away and wait for the Link button. */
-	private void stopAsking(LinkView ending)
+	private void endUnlinked(LinkView ending)
 	{
 		cancelNext();
 		clearPending();
-		store.setStoppedAsking(true);
 		show(ending);
 	}
 

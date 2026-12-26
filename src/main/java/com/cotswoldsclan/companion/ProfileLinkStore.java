@@ -39,24 +39,4 @@ class ProfileLinkStore implements LinkStore
 	{
 		configManager.unsetConfiguration(CotswoldsCompanionConfig.GROUP, profileKey, CotswoldsCompanionConfig.LINK_TOKEN);
 	}
-
-	@Override
-	public boolean stoppedAsking()
-	{
-		return Boolean.parseBoolean(configManager.getConfiguration(CotswoldsCompanionConfig.GROUP, profileKey,
-			CotswoldsCompanionConfig.LINK_STOPPED_ASKING));
-	}
-
-	@Override
-	public void setStoppedAsking(boolean stopped)
-	{
-		if (stopped)
-		{
-			configManager.setConfiguration(CotswoldsCompanionConfig.GROUP, profileKey, CotswoldsCompanionConfig.LINK_STOPPED_ASKING, "true");
-		}
-		else
-		{
-			configManager.unsetConfiguration(CotswoldsCompanionConfig.GROUP, profileKey, CotswoldsCompanionConfig.LINK_STOPPED_ASKING);
-		}
-	}
 }

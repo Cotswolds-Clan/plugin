@@ -67,19 +67,6 @@ public class DiaryDetector
 	/** Ticks to wait before reading every diary, as Dink does. */
 	static final int INIT_DELAY_TICKS = 4;
 
-	/**
-	 * Diary tasks done across all areas.
-	 *
-	 * @see <a href="https://github.com/Joshua-F/cs2-scripts/blob/master/scripts/%5Bproc,script3971%5D.cs2">CS2 Reference</a>
-	 */
-	static final int COMPLETED_TASKS_SCRIPT = 3971;
-	/**
-	 * Diary tasks in the game.
-	 *
-	 * @see <a href="https://github.com/Joshua-F/cs2-scripts/blob/master/scripts/%5Bproc,script3980%5D.cs2">CS2 Reference</a>
-	 */
-	static final int TOTAL_TASKS_SCRIPT = 3980;
-
 	private static final Pattern COMPLETION =
 		Pattern.compile("Congratulations! You have completed all of the (?<tier>.+) tasks in the (?<area>.+) area");
 	private static final Map<Integer, Diary> DIARIES = new HashMap<>();
@@ -98,7 +85,7 @@ public class DiaryDetector
 
 	/** Each diary's varbit, by varbit. Complete once every diary is read. */
 	private final Map<Integer, Integer> completion = new HashMap<>();
-	/** Completions seen this tick, sent on the next once the scripts can run cleanly. */
+	/** Completions seen this tick, sent on the next unless {@link #reset()} drops them first. */
 	private final Set<Diary> completed = new LinkedHashSet<>();
 	private int initDelayTicks;
 
@@ -121,8 +108,6 @@ public class DiaryDetector
 	@Subscribe
 	public void onGameTick(GameTick event)
 	{
-		// Dink sends with ClientThread.invokeLater, "to run scripts cleanly": the next tick is
-		// the same wait, and needs no ClientThread.
 		for (Diary diary : completed)
 		{
 			send(diary);
@@ -203,7 +188,6 @@ public class DiaryDetector
 
 	private void completed(Diary diary)
 	{
-		// Asked first, so a tier below the thresholds never runs the scripts.
 		if (filter.diary(diary.tier))
 		{
 			completed.add(diary);
@@ -212,8 +196,7 @@ public class DiaryDetector
 
 	private void send(Diary diary)
 	{
-		Data data = new Data(diary.area, diary.tier,
-			game.intScript(COMPLETED_TASKS_SCRIPT), game.intScript(TOTAL_TASKS_SCRIPT));
+		Data data = new Data(diary.area, diary.tier);
 		log.debug("Diary completed: {}", data);
 		reports.send(KIND, data);
 	}
@@ -240,8 +223,6 @@ public class DiaryDetector
 		String area;
 		/** Lowercase, such as {@code "hard"}. */
 		String tier;
-		int tasksCompleted;
-		int tasksTotal;
 	}
 
 	/** Each diary tier, by the varbit that says it is complete. */
