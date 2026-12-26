@@ -3,7 +3,7 @@
 Features that are **forbidden or restricted** in RuneLite hub plugins.
 Sourced from [Jagex's Third-Party Client Guidelines](https://secure.runescape.com/m=news/third-party-client-guidelines?oldschool=1) and RuneLite's [Rejected or Rolled-Back Features](https://github.com/runelite/runelite/wiki/Rejected-or-Rolled-Back-Features).
 
-**If your plugin does any of the things listed below, it will be rejected.**
+Forbidden features can lead to rejection. Sensitive and restricted APIs have separate review requirements.
 
 Last checked against the wiki page on 2026-12-11 (wiki commit `03ce272`; the page is unchanged since `1438698`). The wiki changes often: re-check it before submitting.
 
@@ -14,13 +14,23 @@ Java 11 only. `ForbiddenApiTest` fails the build on the banned APIs (the rules a
 - No downloading code or generating code at runtime
 - No minified or obfuscated code
 
-## Sensitive & Restricted APIs
+## Sensitive APIs
 
-Allowed, but they trigger extra manual review whenever code touching them changes:
+RuneLite allows these APIs and may require additional review when related code changes. Using one alone does not rule out automated review.
 
 - Network IO
 - `Client.menuAction`: only one use is accepted, fetching collection log data: `client.menuAction(-1, InterfaceID.Collection.SEARCH_TOGGLE, MenuAction.CC_OP, 1, -1, "Search", null)`. It must run only when the user does it themselves (e.g. clicks a button), never automatically.
 - `Client.runScript` (scripts that send server actions throw by default)
+
+## Restricted APIs
+
+RuneLite requires manual review for any plugin using these APIs.
+
+- `Client.hopToWorld`
+- `Filepath.Unchecked`
+- `ScriptEventBuilder.setCanSendPackets`
+
+Both API lists were checked against [RuneLite's wiki](https://github.com/runelite/runelite/wiki/Rejected-or-Rolled-Back-Features#sensitive-apis) on 2026-12-26. Avoiding restricted APIs does not guarantee [automated approval](https://github.com/runelite/runelite/wiki/Plugin-Hub-Review#reviewers).
 
 ## Boss & Combat Restrictions
 
