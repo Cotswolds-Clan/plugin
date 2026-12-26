@@ -16,7 +16,7 @@ public class LinkView
 		/** Showing the code until the Member confirms it in Discord. */
 		CODE,
 		LINKED,
-		/** Not linked, and not asking by itself: the Link button starts it. */
+		/** Not linked: the Link button starts it. */
 		UNLINKED,
 		DECLINED,
 		REFUSED,

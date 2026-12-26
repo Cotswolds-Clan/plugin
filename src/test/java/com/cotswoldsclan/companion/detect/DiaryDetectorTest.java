@@ -44,25 +44,13 @@ import net.runelite.api.events.GameTick;
 import net.runelite.api.events.VarbitChanged;
 import net.runelite.api.gameval.VarbitID;
 import static org.junit.Assert.assertEquals;
-import org.junit.Before;
 import org.junit.Test;
 
 public class DiaryDetectorTest
 {
-	private static final int COMPLETED_TASKS = 469;
-	private static final int TOTAL_TASKS = 492;
-
 	private final FakeSite site = new FakeSite();
 	private final FakeGame game = new FakeGame();
 	private final DiaryDetector detector = new DiaryDetector(game, site.filter, site.sender);
-
-	/** Dink's task counts. */
-	@Before
-	public void taskCounts()
-	{
-		game.intScript(DiaryDetector.COMPLETED_TASKS_SCRIPT, COMPLETED_TASKS);
-		game.intScript(DiaryDetector.TOTAL_TASKS_SCRIPT, TOTAL_TASKS);
-	}
 
 	@Test
 	public void aFirstDiaryIsSent()
@@ -70,11 +58,10 @@ public class DiaryDetectorTest
 		site.thresholds(Thresholds.defaults().toBuilder().diaryTiers(Arrays.asList("easy", "hard", "elite")).build());
 		logIn(0);
 
-		game.intScript(DiaryDetector.COMPLETED_TASKS_SCRIPT, 11);
 		varbit(VarbitID.DESERT_DIARY_EASY_COMPLETE, 1);
 		tick();
 
-		assertEquals(diaries(new DiaryDetector.Data("Desert", "easy", 11, TOTAL_TASKS)), sent());
+		assertEquals(diaries(new DiaryDetector.Data("Desert", "easy")), sent());
 	}
 
 	@Test
@@ -85,7 +72,7 @@ public class DiaryDetectorTest
 		varbit(VarbitID.ATJUN_HARD_DONE, 2);
 		tick();
 
-		assertEquals(diaries(new DiaryDetector.Data("Karamja", "hard", COMPLETED_TASKS, TOTAL_TASKS)), sent());
+		assertEquals(diaries(new DiaryDetector.Data("Karamja", "hard")), sent());
 	}
 
 	@Test
@@ -96,7 +83,7 @@ public class DiaryDetectorTest
 		messageBox("Congratulations! You have completed all of the hard tasks in the Karamja area. Speak to Pirate Jackie the Fruit to claim your reward.");
 		tick();
 
-		assertEquals(diaries(new DiaryDetector.Data("Karamja", "hard", COMPLETED_TASKS, TOTAL_TASKS)), sent());
+		assertEquals(diaries(new DiaryDetector.Data("Karamja", "hard")), sent());
 	}
 
 	@Test
@@ -108,7 +95,7 @@ public class DiaryDetectorTest
 		messageBox("Congratulations! You have completed all of the hard tasks in the Western Province area. Speak to the Elder Gnome child at the Gnome Stronghold to claim your reward.");
 		tick();
 
-		assertEquals(diaries(new DiaryDetector.Data("Western Provinces", "hard", COMPLETED_TASKS, TOTAL_TASKS)), sent());
+		assertEquals(diaries(new DiaryDetector.Data("Western Provinces", "hard")), sent());
 	}
 
 	@Test
@@ -122,7 +109,7 @@ public class DiaryDetectorTest
 		messageBox("Congratulations! You have completed all of the hard tasks in the Karamja area. Speak to Pirate Jackie the Fruit to claim your reward.");
 		tick();
 
-		assertEquals(diaries(new DiaryDetector.Data("Karamja", "hard", COMPLETED_TASKS, TOTAL_TASKS)), sent());
+		assertEquals(diaries(new DiaryDetector.Data("Karamja", "hard")), sent());
 	}
 
 	@Test
@@ -135,8 +122,8 @@ public class DiaryDetectorTest
 		tick();
 
 		assertEquals(Arrays.<Object>asList(
-			new DiaryDetector.Data("Varrock", "hard", COMPLETED_TASKS, TOTAL_TASKS),
-			new DiaryDetector.Data("Falador", "hard", COMPLETED_TASKS, TOTAL_TASKS)), sent());
+			new DiaryDetector.Data("Varrock", "hard"),
+			new DiaryDetector.Data("Falador", "hard")), sent());
 	}
 
 	@Test
@@ -164,7 +151,7 @@ public class DiaryDetectorTest
 		messageBox("Congratulations! You have completed all of the hard tasks in the Karamja area. Speak to Pirate Jackie the Fruit to claim your reward.");
 		tick();
 
-		assertEquals(diaries(new DiaryDetector.Data("Karamja", "hard", COMPLETED_TASKS, TOTAL_TASKS)), sent());
+		assertEquals(diaries(new DiaryDetector.Data("Karamja", "hard")), sent());
 	}
 
 	@Test
@@ -213,6 +200,19 @@ public class DiaryDetectorTest
 	}
 
 	@Test
+	public void aCompletionIsDroppedWhenAnotherDiaryLosesProgressOnTheSameTick()
+	{
+		game.varbit(VarbitID.FALADOR_DIARY_HARD_COMPLETE, 1);
+		logIn(0);
+
+		varbit(VarbitID.VARROCK_DIARY_HARD_COMPLETE, 1);
+		varbit(VarbitID.FALADOR_DIARY_HARD_COMPLETE, 0);
+		tick();
+
+		assertEquals(Collections.emptyList(), site.reports);
+	}
+
+	@Test
 	public void tiersBelowTheThresholdsAreNeverSent()
 	{
 		logIn(0);
@@ -227,7 +227,6 @@ public class DiaryDetectorTest
 	@Test
 	public void theDataIsTheGoldenSample() throws IOException
 	{
-		game.intScript(DiaryDetector.COMPLETED_TASKS_SCRIPT, 152);
 		logIn(0);
 
 		varbit(VarbitID.VARROCK_DIARY_HARD_COMPLETE, 1);

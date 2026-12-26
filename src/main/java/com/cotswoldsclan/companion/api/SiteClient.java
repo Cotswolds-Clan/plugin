@@ -1,6 +1,10 @@
 package com.cotswoldsclan.companion.api;
 
 import com.cotswoldsclan.companion.ClanGate;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
@@ -24,9 +28,12 @@ public class SiteClient
 {
 	/**
 	 * A system property naming a local Site to send to instead, such as {@code http://localhost:8787}.
-	 * Honoured only in developer mode, for testing against a stub.
+	 * Honoured only in developer mode and only for this computer, for testing against a stub.
 	 */
 	static final String LOCAL_SITE_PROPERTY = "cotswolds.site";
+	/** This computer, as {@link HttpUrl#host()} gives it. */
+	private static final Set<String> LOOPBACK_HOSTS =
+		Collections.unmodifiableSet(new HashSet<>(Arrays.asList("localhost", "127.0.0.1", "::1")));
 
 	private final Call.Factory http;
 	private final BooleanSupplier gateOpen;
@@ -41,6 +48,10 @@ public class SiteClient
 		if (localSite != null)
 		{
 			log.info("Sending to the local Site at {}", localSite);
+		}
+		else if (developerMode && System.getProperty(LOCAL_SITE_PROPERTY) != null)
+		{
+			log.warn("{} is not an address on this computer: sending to the real Site", LOCAL_SITE_PROPERTY);
 		}
 	}
 
@@ -59,7 +70,8 @@ public class SiteClient
 	@Nullable
 	static HttpUrl localSite(boolean developerMode, @Nullable String property)
 	{
-		return developerMode && property != null ? HttpUrl.parse(property) : null;
+		HttpUrl url = developerMode && property != null ? HttpUrl.parse(property) : null;
+		return url != null && LOOPBACK_HOSTS.contains(url.host()) ? url : null;
 	}
 
 	/**

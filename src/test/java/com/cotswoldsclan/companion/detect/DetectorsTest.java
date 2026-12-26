@@ -6,11 +6,9 @@ import java.util.Collections;
 import java.util.List;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Experience;
-import net.runelite.api.HitsplatID;
 import net.runelite.api.Skill;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameTick;
-import net.runelite.api.events.HitsplatApplied;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.VarbitChanged;
 import net.runelite.api.events.WallObjectSpawned;
@@ -34,7 +32,7 @@ public class DetectorsTest
 		.add(ItemID.CHAOSELEPET, "Pet chaos elemental", 0);
 	private final EventBus bus = new EventBus();
 	private final Detectors detectors =
-		new Detectors(game, skills, new FakePvp(), new FakeLeague(), items, site.filter, site.sender);
+		new Detectors(game, skills, new FakeLeague(), items, site.filter, site.sender);
 
 	@Test
 	public void registeredDetectorsReportWhatTheyHear()
@@ -43,7 +41,6 @@ public class DetectorsTest
 
 		logInAndLevelAttack();
 		completeQuest();
-		killAPlayer();
 		rollAToaPurple();
 		unlockALeaguesArea();
 		getDrops();
@@ -52,7 +49,6 @@ public class DetectorsTest
 		assertEquals(Collections.singletonList(new XpMilestoneDetector.Data("Attack", 15_000_000)),
 			site.data("xp_milestone"));
 		assertEquals(1, site.data("quest").size());
-		assertEquals(Collections.singletonList(new PlayerKillDetector.Data("Romy", 99)), site.data("player_kill"));
 		assertEquals(1, site.data("toa_unique").size());
 		assertEquals(Collections.singletonList(LeaguesDetector.Data.area("Kandarin")), site.data("leagues"));
 		assertEquals(1, site.data(LootDetector.KIND).size());
@@ -69,7 +65,6 @@ public class DetectorsTest
 
 		logInAndLevelAttack();
 		completeQuest();
-		killAPlayer();
 		rollAToaPurple();
 		unlockALeaguesArea();
 		getDrops();
@@ -152,15 +147,6 @@ public class DetectorsTest
 		WidgetLoaded loaded = new WidgetLoaded();
 		loaded.setGroupId(InterfaceID.QUESTSCROLL);
 		bus.post(loaded);
-		bus.post(new GameTick());
-	}
-
-	private void killAPlayer()
-	{
-		HitsplatApplied hit = new HitsplatApplied();
-		hit.setActor(FakeGame.player("Romy", 99, true));
-		hit.setHitsplat(FakeGame.hitsplat(HitsplatID.DAMAGE_ME, 12));
-		bus.post(hit);
 		bus.post(new GameTick());
 	}
 

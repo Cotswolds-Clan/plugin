@@ -88,6 +88,20 @@ public class SiteClientTest
 		assertEquals(okhttp3.HttpUrl.get("http://localhost:8787/"), SiteClient.localSite(true, "http://localhost:8787"));
 	}
 
+	@Test
+	public void aLocalSiteMustBeOnThisComputer()
+	{
+		for (String local : new String[]{"http://localhost:8787/", "http://127.0.0.1:8787/", "http://[::1]:8787/"})
+		{
+			assertEquals(okhttp3.HttpUrl.get(local), SiteClient.localSite(true, local));
+		}
+		for (String remote : new String[]{"https://example.com", "http://192.168.1.10:8787", "http://0.0.0.0:8787",
+			"http://localhost.example.com", "http://localhost@example.com"})
+		{
+			assertEquals(remote, null, SiteClient.localSite(true, remote));
+		}
+	}
+
 	private static final Callback NO_CALLBACK = new Callback()
 	{
 		@Override

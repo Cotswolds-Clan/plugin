@@ -6,10 +6,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.runelite.api.ChatMessageType;
-import net.runelite.api.Hitsplat;
 import net.runelite.api.NPC;
 import net.runelite.api.NPCComposition;
-import net.runelite.api.Player;
 import net.runelite.api.WallObject;
 import net.runelite.api.events.ChatMessage;
 
@@ -28,7 +26,6 @@ final class FakeGame implements GameReads
 	private final Map<Integer, String> widgetText = new HashMap<>();
 	private final Map<Integer, Map<Integer, Integer>> widgetItems = new HashMap<>();
 	private final Map<String, Integer> npcs = new HashMap<>();
-	private final Map<Integer, Integer> scripts = new HashMap<>();
 	String playerName = PLAYER_NAME;
 	/** The value of any varbit the test hasn't set. */
 	int varbitDefault;
@@ -67,11 +64,6 @@ final class FakeGame implements GameReads
 	void npcInScene(String name, int id)
 	{
 		npcs.put(name, id);
-	}
-
-	void intScript(int script, int value)
-	{
-		scripts.put(script, value);
 	}
 
 	@Override
@@ -120,12 +112,6 @@ final class FakeGame implements GameReads
 		return npcs.get(name);
 	}
 
-	@Override
-	public int intScript(int script)
-	{
-		return scripts.getOrDefault(script, 0);
-	}
-
 	/** A chat message as the game sends it, with no sender. */
 	static ChatMessage chat(ChatMessageType type, String message)
 	{
@@ -153,44 +139,11 @@ final class FakeGame implements GameReads
 		return fake(NPCComposition.class, answers);
 	}
 
-	static Player player(String name, int combatLevel, boolean dead)
-	{
-		Map<String, Object> answers = new HashMap<>();
-		answers.put("getName", name);
-		answers.put("getCombatLevel", combatLevel);
-		answers.put("isDead", dead);
-		return fake(Player.class, answers);
-	}
-
 	static WallObject wallObject(int id)
 	{
 		Map<String, Object> answers = new HashMap<>();
 		answers.put("getId", id);
 		return fake(WallObject.class, answers);
-	}
-
-	static Hitsplat hitsplat(int type, int amount)
-	{
-		return new Hitsplat()
-		{
-			@Override
-			public int getHitsplatType()
-			{
-				return type;
-			}
-
-			@Override
-			public int getAmount()
-			{
-				return amount;
-			}
-
-			@Override
-			public int getDisappearsOnGameCycle()
-			{
-				return 1;
-			}
-		};
 	}
 
 	private static <T> T fake(Class<T> type, Map<String, Object> answers)

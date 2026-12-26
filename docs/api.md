@@ -15,7 +15,7 @@ There is no WebSocket in v1.
 
 ## Golden samples
 
-Every body in this document is also a file under [`src/test/resources/api/v1/`](../src/test/resources/api/v1/): one per report kind, plus the link, thresholds, error and acknowledgement bodies. They are the golden samples. The plugin's report tests assert that it sends exactly these, and the Site tests against copies of them. Changing the API means changing the samples in the same commit. [`ApiSamplesTest`](../src/test/java/com/cotswoldsclan/companion/api/ApiSamplesTest.java) checks that the samples stay complete and well-formed, and that every JSON example in this document is one of them.
+Every body in this document is also a file under [`src/test/resources/api/v1/`](../src/test/resources/api/v1/): one per report kind, plus the link, thresholds, error and acknowledgement bodies. They are the golden samples. For every kind it sends, the plugin's report tests assert that it sends exactly these, and the Site tests against copies of them. Changing the API means changing the samples in the same commit. [`ApiSamplesTest`](../src/test/java/com/cotswoldsclan/companion/api/ApiSamplesTest.java) checks that the samples stay complete and well-formed, and that every JSON example in this document is one of them.
 
 ## Every request
 
@@ -67,7 +67,7 @@ Every error has the same body ([`error.json`](../src/test/resources/api/v1/error
 
 A Plugin Link ties one RuneScape account to one of a Member's RSNs. The Member proves it from Discord. Each account links separately, and linking never adds an RSN.
 
-1. The plugin makes a new token and sends `POST /v1/link` with the token's hash.
+1. The Member clicks Link in the panel. The plugin makes a new token and sends `POST /v1/link` with the token's hash. It sends nothing about an unlinked account before that click.
 2. The panel shows the code. The Member confirms it in Discord.
 3. The plugin polls `GET /v1/link` with the new token every 5 s while the code is live. It stops at the first final state (`linked`, `declined`, `refused`, `expired`) or when `expires_at` passes.
 4. On `linked`, the plugin keeps the token and starts sending reports. On any other final state, it throws the token away.
@@ -186,7 +186,9 @@ Response `202 Accepted` ([`report-accepted.json`](../src/test/resources/api/v1/r
 
 ### Kinds
 
-v1 sends these: `pet`, `collection_log`, `loot`, `level`, `xp_milestone`, `quest`, `speedrun`, `clue`, `diary`, `combat_achievement`, `slayer`, `kill_count`, `player_kill`, `toa_unique`, `leagues`.
+v1 sends these: `pet`, `collection_log`, `loot`, `level`, `xp_milestone`, `quest`, `speedrun`, `clue`, `diary`, `combat_achievement`, `slayer`, `kill_count`, `toa_unique`, `leagues`.
+
+`player_kill` is part of v1 and the Site accepts it, but the plugin doesn't send it.
 
 `trade` is reserved for a later version, and v1 never sends it. Deaths, logins, chat, Grand Exchange offers and group storage are never sent.
 
@@ -253,8 +255,8 @@ Names and shapes follow what [Dink](https://github.com/pajlads/DinkPlugin/blob/m
 | | `value` | integer | Total Grand Exchange value of `items` | |
 | `diary` | `area` | string | **id**. Such as `"Varrock"` | [diary](../src/test/resources/api/v1/reports/diary.json) |
 | | `tier` | string | **id**. A diary tier | |
-| | `tasks_completed` | integer | Diary tasks done, across all areas | |
-| | `tasks_total` | integer | Diary tasks in the game | |
+| | `tasks_completed` | integer, *opt* | Diary tasks done, across all areas. The plugin doesn't send it. | |
+| | `tasks_total` | integer, *opt* | Diary tasks in the game. The plugin doesn't send it. | |
 | `combat_achievement` | `task` | string | **id**. The task's name | [combat_achievement](../src/test/resources/api/v1/reports/combat_achievement.json) |
 | | `tier` | string | The task's tier | |
 | | `task_points` | integer | Points the task is worth | |
@@ -268,7 +270,7 @@ Names and shapes follow what [Dink](https://github.com/pajlads/DinkPlugin/blob/m
 | | `count` | integer | **id**. The new count | |
 | | `time_ms` | integer, *opt* | This kill's time, when the game showed one. With `is_personal_best`, it is the new personal best. | |
 | | `is_personal_best` | boolean, *opt* | `true` when the game said it was a new personal best. Left out otherwise. | |
-| `player_kill` | `victim` | string | **id**. The victim's name | [player_kill](../src/test/resources/api/v1/reports/player_kill.json) |
+| `player_kill` | `victim` | string | **id**. The victim's name. The plugin doesn't send this kind. | [player_kill](../src/test/resources/api/v1/reports/player_kill.json) |
 | | `victim_combat_level` | integer | | |
 | `toa_unique` | `raid_level` | integer | **id** | [toa_unique](../src/test/resources/api/v1/reports/toa_unique.json) |
 | | `reward_points` | integer | **id**. The party's total | |
@@ -280,7 +282,7 @@ Names and shapes follow what [Dink](https://github.com/pajlads/DinkPlugin/blob/m
 | | `total_points` | integer, *opt* | `task` only: League points after it | |
 | | `tier_number` | integer, *opt* | `relic` and `mastery` only: the relic or mastery tier | |
 
-The ToA unique report says that a purple was seen, not which item it was. The item itself comes in a `loot` report. No report names any player except the account's own, apart from `player_kill`'s `victim`.
+The ToA unique report says that a purple was seen, not which item it was. The item itself comes in a `loot` report. No report the plugin sends names any player except the account's own.
 
 ## Thresholds
 
@@ -340,6 +342,6 @@ The plugin's filter is **never stricter than the Site's**. It holds back only wh
 | `diary_tiers` | A `diary` of these tiers is sent. |
 | `leagues_task_tiers` | A Leagues `task` of these tiers is sent. Areas, relics and masteries are always sent. |
 
-`pet`, `collection_log`, `quest`, `speedrun`, `player_kill` and `toa_unique` have no thresholds and are always sent.
+`pet`, `collection_log`, `quest`, `speedrun` and `toa_unique` have no thresholds and are always sent.
 
 The plugin ignores fields it doesn't know, and keeps its own value for any field missing from the response. A new field can therefore be added without a new API version. A field the plugin needs to filter by needs a plugin update before the Site starts relying on it.

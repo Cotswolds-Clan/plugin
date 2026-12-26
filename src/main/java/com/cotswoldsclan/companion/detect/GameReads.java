@@ -40,7 +40,7 @@ import net.runelite.api.Player;
 import net.runelite.api.widgets.Widget;
 
 /**
- * The client's vars, widgets, scripts and scene, as the detectors read them, behind an interface
+ * The client's vars, widgets and scene, as the detectors read them, behind an interface
  * so tests use fakes. Client thread only.
  */
 public interface GameReads
@@ -72,9 +72,6 @@ public interface GameReads
 	/** The id of an NPC with this name in the scene, or null if there is none. */
 	@Nullable
 	Integer npcIdNamed(String name);
-
-	/** Runs a client script that takes no arguments and returns the int it leaves on the stack. */
-	int intScript(int script);
 
 	static GameReads of(Client client)
 	{
@@ -148,13 +145,6 @@ public interface GameReads
 					}
 				}
 				return null;
-			}
-
-			@Override
-			public int intScript(int script)
-			{
-				client.runScript(script);
-				return client.getIntStack()[0];
 			}
 		};
 	}

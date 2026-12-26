@@ -13,7 +13,6 @@ import java.util.Map;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import org.junit.Test;
@@ -33,9 +32,21 @@ public class PluginLinkTest
 	private final PluginLink link = new PluginLink(api, scheduler, clock, new SecureRandom(), views::add);
 
 	@Test
-	public void aFreshAccountAsksForACodeAndShowsIt()
+	public void aFreshAccountSendsNothingUntilLinkIsClicked()
 	{
 		link.start(OAK, stores.of(OAK));
+
+		assertEquals(LinkView.Phase.UNLINKED, lastView().getPhase());
+		assertTrue(lastView().canLink());
+		assertTrue(api.requests.isEmpty());
+		assertTrue(api.polls.isEmpty());
+		assertNull(scheduler.pending());
+	}
+
+	@Test
+	public void clickingLinkAsksForACodeAndShowsIt()
+	{
+		startAndClickLink(OAK);
 
 		assertEquals(LinkView.Phase.REQUESTING, lastView().getPhase());
 		assertEquals(OAK, api.lastRequest().account);
@@ -51,7 +62,7 @@ public class PluginLinkTest
 	@Test
 	public void pollsWithTheTokenWhoseHashItSent()
 	{
-		link.start(OAK, stores.of(OAK));
+		startAndClickLink(OAK);
 		api.answerRequest(SiteReply.ok(new LinkCode("OAK-4821", EXPIRES)));
 
 		scheduler.runNext();
@@ -158,24 +169,22 @@ public class PluginLinkTest
 		assertEquals(LinkView.Phase.EXPIRED, lastView().getPhase());
 		assertEquals("no poll after expiry", polls, api.polls.size());
 		assertNull(scheduler.pending());
-		assertTrue(stores.of(OAK).stoppedAsking);
 	}
 
 	@Test
-	public void theLinkButtonAsksAgainAndLinkingClearsTheStop()
+	public void theLinkButtonAsksAgainAfterADeclinedLink()
 	{
-		stores.of(OAK).stoppedAsking = true;
-		link.start(OAK, stores.of(OAK));
+		showCode();
+		api.answerPoll(SiteReply.ok(new LinkStatus(LinkStatus.DECLINED, null, null)));
 
 		link.linkClicked();
 
 		assertEquals(LinkView.Phase.REQUESTING, lastView().getPhase());
-		assertEquals(1, api.requests.size());
+		assertEquals(2, api.requests.size());
 		api.answerRequest(SiteReply.ok(new LinkCode("OAK-4821", EXPIRES)));
 		scheduler.runNext();
 		api.answerPoll(SiteReply.ok(new LinkStatus(LinkStatus.LINKED, null, null)));
 		assertEquals(LinkView.Phase.LINKED, lastView().getPhase());
-		assertFalse(stores.of(OAK).stoppedAsking);
 	}
 
 	@Test
@@ -214,7 +223,6 @@ public class PluginLinkTest
 
 		assertEquals(LinkView.Phase.UNLINKED, lastView().getPhase());
 		assertNull(scheduler.pending());
-		assertTrue(stores.of(OAK).stoppedAsking);
 	}
 
 	@Test
@@ -237,7 +245,7 @@ public class PluginLinkTest
 	@Test
 	public void aCodeThatArrivesAfterTheSessionEndedIsIgnored()
 	{
-		link.start(OAK, stores.of(OAK));
+		startAndClickLink(OAK);
 		link.end();
 
 		api.answerRequest(SiteReply.ok(new LinkCode("OAK-4821", EXPIRES)));
@@ -254,7 +262,7 @@ public class PluginLinkTest
 		String oakToken = stores.of(OAK).token;
 		link.end();
 
-		link.start(ELM, stores.of(ELM));
+		startAndClickLink(ELM);
 		assertEquals("Elm Bark", api.lastRequest().account.getName());
 		api.answerRequest(SiteReply.ok(new LinkCode("ELM-1111", EXPIRES)));
 		scheduler.runNext();
@@ -262,9 +270,7 @@ public class PluginLinkTest
 		link.end();
 
 		assertEquals(oakToken, stores.of(OAK).token);
-		assertFalse(stores.of(OAK).stoppedAsking);
 		assertNull(stores.of(ELM).token);
-		assertTrue(stores.of(ELM).stoppedAsking);
 
 		link.start(OAK, stores.of(OAK));
 		assertEquals(LinkView.Phase.LINKED, lastView().getPhase());
@@ -274,7 +280,7 @@ public class PluginLinkTest
 	@Test
 	public void retriesTheCodeRequestAfterRetryAfterWhenRateLimited()
 	{
-		link.start(OAK, stores.of(OAK));
+		startAndClickLink(OAK);
 
 		api.answerRequest(SiteReply.rateLimited(Duration.ofSeconds(30)));
 
@@ -287,7 +293,7 @@ public class PluginLinkTest
 	@Test
 	public void retriesTheCodeRequestWithGrowingDelaysWhenTheSiteFails()
 	{
-		link.start(OAK, stores.of(OAK));
+		startAndClickLink(OAK);
 
 		api.answerRequest(SiteReply.failed());
 		Duration first = scheduler.nextDelay();
@@ -317,7 +323,7 @@ public class PluginLinkTest
 	@Test
 	public void aRejectedCodeRequestIsNotRetried()
 	{
-		link.start(OAK, stores.of(OAK));
+		startAndClickLink(OAK);
 
 		api.answerRequest(SiteReply.rejected());
 
@@ -356,10 +362,16 @@ public class PluginLinkTest
 		assertEquals(requests + 1, api.requests.size());
 	}
 
-	/** Starts a fresh account, answers with a code and runs the first poll. */
+	private void startAndClickLink(LinkAccount account)
+	{
+		link.start(account, stores.of(account));
+		link.linkClicked();
+	}
+
+	/** Links a fresh account, answers with a code and runs the first poll. */
 	private void showCode()
 	{
-		link.start(OAK, stores.of(OAK));
+		startAndClickLink(OAK);
 		api.answerRequest(SiteReply.ok(new LinkCode("OAK-4821", EXPIRES)));
 		scheduler.runNext();
 	}
@@ -440,7 +452,6 @@ public class PluginLinkTest
 	static final class FakeStore implements LinkStore
 	{
 		String token;
-		boolean stoppedAsking;
 
 		@Nullable
 		@Override
@@ -459,18 +470,6 @@ public class PluginLinkTest
 		public void clearToken()
 		{
 			token = null;
-		}
-
-		@Override
-		public boolean stoppedAsking()
-		{
-			return stoppedAsking;
-		}
-
-		@Override
-		public void setStoppedAsking(boolean stopped)
-		{
-			stoppedAsking = stopped;
 		}
 	}
 

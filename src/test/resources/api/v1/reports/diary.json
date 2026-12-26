@@ -5,8 +5,6 @@
   "account_type": "IRONMAN",
   "data": {
     "area": "Varrock",
-    "tier": "hard",
-    "tasks_completed": 152,
-    "tasks_total": 492
+    "tier": "hard"
   }
 }
